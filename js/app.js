@@ -226,7 +226,7 @@
       const highOpen = r.opened.some((o) => o.giftId === state.premium.high);
       return `<div class="offer wide"><p><b>${r.final.swapped ? 'Cả hai chọn ĐỔI, hai số đã được đổi cho nhau.' : 'Hai người cuối giữ nguyên số.'}</b> ${highOpen ? 'Mở phong bì còn lại để đối chiếu.' : 'MC mở phong bì quà cao nhất và công bố số.'}</p></div>`;
     }
-    if (!L.awaitingFinal(state)) return '<div class="offer wide"><p>Mở lần lượt bốn phong bì quà. Hai phong bì <b>Vòng cuối</b> vẫn niêm phong.</p></div>';
+    if (!L.awaitingFinal(state)) return '<div class="offer wide"><p>Mở lần lượt bốn phong bì quà. Hai phong bì <b>cuối cùng</b> vẫn niêm phong.</p></div>';
     const ready = ui.final.every(Boolean);
     return `<div class="offer wide final"><h2>Vòng cuối: giơ biển GIỮ hay ĐỔI!</h2>
       <div class="votes">${L.lastTwo(state).map((t, i) => `
@@ -250,11 +250,10 @@
       <div class="envelopes">${L.envelopes(state).map(({ letter, gift }) => {
         const open = state.round.opened.find((o) => o.giftId === gift.id);
         const last = gift.id === high || gift.id === low;
-        const tag = last ? `Vòng cuối · ${gift.id === high ? 'cao nhất' : 'thấp nhất'}` : '';
         return `<div class="env-slot${last ? ' finalist' : ''}">${open
           ? `<div class="env opened">${giftArt(gift.id)}<p>${esc(gift.name)}</p><span class="env-no">${open.number}</span></div>`
-          : `<button class="env sealed-env" data-do="open" data-arg="${gift.id}" aria-label="Mở phong bì ${letter}" ${L.envelopeBlock(state, gift.id) ? 'disabled' : ''}><span class="flap"></span><span class="seal">?</span><p>Quà ${letter}</p></button>`}
-          <p class="env-name">${open ? `<b>${player(open.table)}</b>` : `<span>${tag || 'Chưa mở'}</span>`}</p></div>`;
+          : `<button class="env sealed-env" data-do="open" data-arg="${gift.id}" aria-label="Mở phong bì ${letter}" ${L.envelopeBlock(state, gift.id) ? 'disabled' : ''}><span class="flap"></span><span class="seal">?</span></button>`}
+          <p class="env-name">${open ? `<b>${player(open.table)}</b>` : ''}</p></div>`;
       }).join('')}</div>
       <ul class="holders">${byNumber.map((n) => {
         const t = L.holderOf(state, n);
