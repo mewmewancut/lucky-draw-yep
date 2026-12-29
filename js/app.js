@@ -242,18 +242,16 @@
   }
 
   function viewOpen() {
-    const { high, low } = state.premium;
     const finalRound = L.awaitingFinal(state) || !!state.round.final;
     const finalists = finalRound ? L.lastTwo(state) : [];
     const byNumber = L.range(L.TABLES).map((i) => i + 1);
     return `${head('Mở quà', 'Mỗi phong bì giấu một món quà và một con số. Trùng số thì nhận quà đó.')}
       <div class="envelopes">${L.envelopes(state).map(({ letter, gift }) => {
         const open = state.round.opened.find((o) => o.giftId === gift.id);
-        const last = gift.id === high || gift.id === low;
-        return `<div class="env-slot${last ? ' finalist' : ''}">${open
+        return `<div class="env-slot">${open
           ? `<div class="env opened">${giftArt(gift.id)}<p>${esc(gift.name)}</p><span class="env-no">${open.number}</span></div>`
           : `<button class="env sealed-env" data-do="open" data-arg="${gift.id}" aria-label="Mở phong bì ${letter}" ${L.envelopeBlock(state, gift.id) ? 'disabled' : ''}><span class="flap"></span><span class="seal">?</span></button>`}
-          <p class="env-name">${open ? `<b>${player(open.table)}</b>` : ''}</p></div>`;
+          <p class="env-name">${open ? `<b>${player(open.table)}</b>` : '<span>Chưa mở</span>'}</p></div>`;
       }).join('')}</div>
       <ul class="holders">${byNumber.map((n) => {
         const t = L.holderOf(state, n);

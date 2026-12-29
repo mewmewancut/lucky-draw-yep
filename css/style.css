@@ -213,7 +213,6 @@ h2 { font-weight: 600; font-size: 1.35rem; line-height: 1.25; color: var(--title
 .env-slot { text-align: center; min-width: 0; }
 .env { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; height: 14.5rem; padding: .7rem .6rem; border: 0; border-radius: var(--radius); background: linear-gradient(#f5f8ff, #cfdcfb); color: var(--deep); overflow: hidden; box-shadow: 0 .6rem 1.4rem rgba(5, 18, 70, .35); transition: transform .2s var(--ease); }
 button.env:hover:not(:disabled) { transform: translateY(-.4rem); }
-button.env:disabled { opacity: .65; }
 .env .gift-art { flex: 1; min-height: 0; width: 100%; }
 .env p { font-weight: 600; font-size: 1rem; line-height: 1.2; min-height: 2.4em; }
 .seal, .env-no { flex: none; width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: #3b2a00; font: 700 1.6rem/1 var(--display); }
@@ -242,7 +241,6 @@ button.env:disabled { opacity: .65; }
 .final { border: 2px solid var(--aqua); }
 .final h2 { font-size: 1.45rem; color: var(--aqua); }
 
-.finalist .env-name b, .finalist .env-name span { color: var(--aqua); }
 .sign { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: .7rem; border: 2px solid var(--aqua); border-radius: var(--radius); text-align: center; }
 .sign p b { display: block; font-size: 1.7rem; line-height: 1.2; overflow-wrap: anywhere; }
 .sign p span { color: var(--soft); }
