@@ -322,7 +322,13 @@
     return swapped;
   }
 
-  // Phong bì ghi tên quà bên ngoài, số ở bên trong: mở theo quà, người giữ số đó nhận.
+  // Phong bì chỉ ghi chữ A-F bên ngoài: A-D là bốn món mở trước, E là món cao nhất, F là món thấp nhất.
+  function envelopes(s) {
+    const rank = (g) => (g.id === s.premium.high ? 1 : g.id === s.premium.low ? 2 : 0);
+    return GIFTS.slice().sort((a, b) => rank(a) - rank(b)).map((gift, i) => ({ letter: 'ABCDEF'[i], gift }));
+  }
+
+  // Số ở bên trong, mở phong bì nào thì người giữ số đó nhận quà.
   function envelopeBlock(s, giftId) {
     if (!s.round.exchangeDone) return 'Hãy chốt vòng giữ hoặc đổi số trước.';
     if (!giftMapOk(s.giftMap)) return 'Bố trí quà chưa hợp lệ.';
@@ -464,7 +470,7 @@
     parseNames, checkLists, giftMapOk, newState, hasStarted, hasAllWinners, isFinished, holderOf, swapCount,
     setList, setGift, setPremium, premiumOk, shuffleGifts, spinProblems, poolOf, spinAll, respinAbsent,
     setCard, lockCards, unlockCards, timerLeft, startTimer, pauseTimer, tickTimer, skipTimer, resetTimer,
-    swapNumbers, undoSwap, finishExchange, lastTwo, awaitingFinal, decideFinal, openEnvelope, envelopeBlock, restoreDefaults, loadState,
+    swapNumbers, undoSwap, finishExchange, lastTwo, awaitingFinal, decideFinal, openEnvelope, envelopeBlock, envelopes, restoreDefaults, loadState,
     blockedReason, resetRound, serialize, deserialize, resultRows,
   };
 });

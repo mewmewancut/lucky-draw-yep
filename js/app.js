@@ -245,17 +245,15 @@
     const { high, low } = state.premium;
     const finalRound = L.awaitingFinal(state) || !!state.round.final;
     const finalists = finalRound ? L.lastTwo(state) : [];
-    // Bốn món mở trước đứng bên trái; quà cao nhất rồi thấp nhất đứng bên phải.
-    const rank = (g) => (g.id === high ? 1 : g.id === low ? 2 : 0);
-    const gifts = L.GIFTS.slice().sort((a, b) => rank(a) - rank(b));
     const byNumber = L.range(L.TABLES).map((i) => i + 1);
-    return `${head('Mở quà', 'Phong bì ghi tên quà, số nằm bên trong. Trùng số thì nhận quà đó.')}
-      <div class="envelopes">${gifts.map((gift) => {
+    return `${head('Mở quà', 'Mỗi phong bì giấu một món quà và một con số. Trùng số thì nhận quà đó.')}
+      <div class="envelopes">${L.envelopes(state).map(({ letter, gift }) => {
         const open = state.round.opened.find((o) => o.giftId === gift.id);
-        const tag = rank(gift) ? `Vòng cuối · ${gift.id === high ? 'cao nhất' : 'thấp nhất'}` : '';
-        return `<div class="env-slot${rank(gift) ? ' finalist' : ''}">${open
+        const last = gift.id === high || gift.id === low;
+        const tag = last ? `Vòng cuối · ${gift.id === high ? 'cao nhất' : 'thấp nhất'}` : '';
+        return `<div class="env-slot${last ? ' finalist' : ''}">${open
           ? `<div class="env opened">${giftArt(gift.id)}<p>${esc(gift.name)}</p><span class="env-no">${open.number}</span></div>`
-          : `<button class="env sealed-env" data-do="open" data-arg="${gift.id}" aria-label="Mở phong bì ${esc(gift.name)}" ${L.envelopeBlock(state, gift.id) ? 'disabled' : ''}><span class="flap"></span><span class="seal">?</span><p>${esc(gift.name)}</p></button>`}
+          : `<button class="env sealed-env" data-do="open" data-arg="${gift.id}" aria-label="Mở phong bì ${letter}" ${L.envelopeBlock(state, gift.id) ? 'disabled' : ''}><span class="flap"></span><span class="seal">?</span><p>Quà ${letter}</p></button>`}
           <p class="env-name">${open ? `<b>${player(open.table)}</b>` : `<span>${tag || 'Chưa mở'}</span>`}</p></div>`;
       }).join('')}</div>
       <ul class="holders">${byNumber.map((n) => {
@@ -310,6 +308,7 @@
           <option value="">Chọn quà</option>${L.GIFTS.map((g) => `<option value="${g.id}" ${state.giftMap[i] === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}
         </select></label>`).join('')}</div>
       <p class="hint">Chọn món đã gán cho số khác thì hai số tự đổi quà cho nhau.</p>
+      <p class="hint"><b>Bỏ số vào phong bì:</b> ${L.envelopes(state).map(({ letter, gift }) => `${letter} (${esc(gift.name)}): số ${state.giftMap.indexOf(gift.id) + 1 || '?'}`).join(' · ')}</p>
       <div class="row"><button class="btn" data-do="gifts-close">Giấu đáp án</button>${locked ? '' : '<button class="btn ghost" data-do="gifts-shuffle">Xếp ngẫu nhiên</button>'}</div>`;
   }
 
@@ -332,7 +331,7 @@
             </select></label>`).join('')}</div></section>
         <section class="panel"><h2>Bố trí số và quà</h2>${giftSetup(locked)}</section>
         <section class="panel"><h2>Vật dụng trên sân khấu</h2>
-          <ul class="kit"><li>Ghép ngẫu nhiên 6 số với 6 quà (nút <b>Xếp ngẫu nhiên</b>).</li><li>6 phong bì: <b>tên quà ghi ngoài, số để bên trong</b>, niêm phong.</li>
+          <ul class="kit"><li>Ghép ngẫu nhiên 6 số với 6 quà (nút <b>Xếp ngẫu nhiên</b>).</li><li>6 phong bì: <b>ghi chữ A–F bên ngoài, số để bên trong</b> theo mục trên, niêm phong.</li>
           <li>6 dây cùng màu, cùng độ dài.</li><li>6 thẻ số.</li><li>2 bộ bảng GIỮ / ĐỔI.</li></ul></section>
       </div>
       <aside>
@@ -510,7 +509,8 @@
     const gift = L.giftById(entry.giftId);
     const box = $('#reveal');
     box.className = gift.id === state.premium.high ? 'is-special' : '';
-    box.innerHTML = `<p class="reveal-no">Phong bì ${esc(gift.name)}</p>
+    const { letter } = L.envelopes(state).find((e) => e.gift.id === gift.id);
+    box.innerHTML = `<p class="reveal-no">Phong bì ${letter}: ${esc(gift.name)}</p>
       <div class="reveal-art">${giftArt(gift.id)}</div>
       <h2 id="reveal-name">Số ${entry.number}</h2>
       <p class="reveal-who">Chúc mừng <b>${player(entry.table)}</b></p>

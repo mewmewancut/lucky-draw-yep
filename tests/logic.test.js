@@ -334,3 +334,11 @@ test('nâng cấp: số bước lưu từ bản còn màn Phần quà được d
   raw.step = 6; // Mở quà theo cách đánh số cũ
   assert.equal(L.deserialize(JSON.stringify(raw)).state.step, 5);
 });
+
+test('phong bì A-F: bốn món mở trước, E là cao nhất, F là thấp nhất', () => {
+  const s = L.newState(preset);
+  const list = L.envelopes(s);
+  assert.equal(list.map((e) => e.letter).join(''), 'ABCDEF');
+  assert.deepEqual(list.slice(4).map((e) => e.gift.id), [s.premium.high, s.premium.low]);
+  assert.equal(new Set(list.map((e) => e.gift.id)).size, 6);
+});

@@ -13,7 +13,7 @@ Trình duyệt mới có sẵn danh sách sáu bàn (8/8/10/10/10/10) và hai m�
 1. **Tắt màn chiếu** (hoặc rút HDMI).
 2. Mở **Chuẩn bị** (nút ở góc dưới trái, hoặc thêm `#chuan-bi` vào địa chỉ). Sửa danh sách nếu cần.
 3. Bấm **Mở khu vực kín**, rồi **Xếp ngẫu nhiên**.
-4. Làm 6 phong bì thật: **tên quà ghi ngoài, số để bên trong** đúng như màn hình, niêm phong, rồi bấm **Giấu đáp án**.
+4. Làm 6 phong bì thật: **ghi chữ A–F bên ngoài, số để bên trong** đúng như dòng "Bỏ số vào phong bì", niêm phong, rồi bấm **Giấu đáp án**.
 5. Chuẩn bị 6 dây cùng màu, cùng độ dài; 6 thẻ số; 2 bộ bảng GIỮ/ĐỔI.
 6. Kiểm tra cột bên phải báo "Sẵn sàng quay".
 
