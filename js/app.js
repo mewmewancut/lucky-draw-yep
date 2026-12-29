@@ -169,7 +169,7 @@
       <div class="cards">${L.range(L.TABLES).map((t) => `
         <article class="card-row${cards[t] ? ' done' : ''}">
           <span class="ticket">${cards[t] || '?'}</span>
-          <div><p class="tag">Bàn ${t + 1}</p><h2>${player(t)}</h2></div>
+          <div><h2>${player(t)}</h2></div>
           <div class="numbers" role="group" aria-label="Số thẻ của ${player(t)}">${L.range(6).map((i) => {
             const n = i + 1, mine = cards[t] === n, taken = !mine && cards.includes(n);
             return `<button data-do="card" data-arg="${t}-${n}" aria-pressed="${mine}" ${locked || taken ? 'disabled' : ''}>${n}</button>`;
@@ -214,7 +214,7 @@
           const swapped = L.swapCount(state, t) > 0;
           const free = canSwap && !swapped;
           return `<div class="token${swapped ? ' swapped' : ''}" role="button" data-do="pick" data-arg="${t}" aria-pressed="${ui.picked === t}" ${free ? 'tabindex="0" draggable="true"' : 'aria-disabled="true"'}>
-            <span class="ticket">${r.cards[t]}</span><span class="token-text"><span class="tag">Bàn ${t + 1}${swapped ? ' · Đã đổi' : ''}</span><b>${player(t)}</b></span></div>`;
+            <span class="ticket">${r.cards[t]}</span><span class="token-text">${swapped ? '<span class="tag">Đã đổi</span>' : ''}<b>${player(t)}</b></span></div>`;
         }).join('')}</div>
         ${swapPanel()}
       </div>
@@ -237,7 +237,7 @@
     const ready = ui.final.every(Boolean);
     return `<div class="offer wide final"><h2>Vòng cuối: giơ biển GIỮ hay ĐỔI!</h2>
       <div class="votes">${L.lastTwo(state).map((t, i) => `
-        <div class="sign"><p><b>${player(t)}</b><span>Bàn ${t + 1}, số ${r.cards[t]}</span></p><span class="seg">
+        <div class="sign"><p><b>${player(t)}</b><span>Số ${r.cards[t]}</span></p><span class="seg">
           <button data-do="final-pick" data-arg="${i}-keep" aria-pressed="${ui.final[i] === 'keep'}">GIỮ</button><button data-do="final-pick" data-arg="${i}-swap" aria-pressed="${ui.final[i] === 'swap'}">ĐỔI</button></span></div>`).join('')}</div>
       <div class="row"><button class="btn ghost" data-do="think">Đếm 10 giây</button><strong id="think" class="think" role="timer">${thinkText()}</strong>
         <button class="btn gold" data-do="final" ${ready ? '' : 'disabled'}>BTC xác nhận</button><span>Chỉ đổi khi cả hai cùng giơ ĐỔI.</span></div></div>`;
@@ -260,11 +260,10 @@
       <div class="envelopes">${gifts.map((gift) => {
         const open = state.round.opened.find((o) => o.giftId === gift.id);
         const tag = rank(gift) ? `Vòng cuối · ${gift.id === high ? 'cao nhất' : 'thấp nhất'}` : '';
-        const inner = `${giftArt(gift.id)}<p>${esc(gift.name)}</p>`;
         return `<div class="env-slot${rank(gift) ? ' finalist' : ''}">${open
-          ? `<div class="env opened">${inner}<span class="env-no">${open.number}</span></div>`
-          : `<button class="env" data-do="open" data-arg="${gift.id}" aria-label="Mở phong bì ${esc(gift.name)}" ${L.envelopeBlock(state, gift.id) ? 'disabled' : ''}>${inner}<span class="seal">?</span></button>`}
-          <p class="env-name">${open ? `<b>${player(open.table)}</b><span>Bàn ${open.table + 1}</span>` : `<span>${tag || 'Chưa mở'}</span>`}</p></div>`;
+          ? `<div class="env opened">${giftArt(gift.id)}<p>${esc(gift.name)}</p><span class="env-no">${open.number}</span></div>`
+          : `<button class="env sealed-env" data-do="open" data-arg="${gift.id}" aria-label="Mở phong bì ${esc(gift.name)}" ${L.envelopeBlock(state, gift.id) ? 'disabled' : ''}><span class="flap"></span><span class="seal">?</span><p>${esc(gift.name)}</p></button>`}
+          <p class="env-name">${open ? `<b>${player(open.table)}</b>` : `<span>${tag || 'Chưa mở'}</span>`}</p></div>`;
       }).join('')}</div>
       <ul class="holders">${byNumber.map((n) => {
         const t = L.holderOf(state, n);
@@ -280,7 +279,7 @@
       </div>
       <ul class="winners">${L.resultRows(state).map((r) => `
         <li class="${r.special ? 'is-special' : ''}">${giftArt(r.giftId)}<div><h2>${esc(r.name)}</h2><p>${esc(r.gift)}</p></div>
-          <span class="tag">Bàn ${r.table}<br>Số ${r.card}</span></li>`).join('')}</ul></section>`;
+          <span class="tag">Số ${r.card}</span></li>`).join('')}</ul></section>`;
   }
 
   /* ---------- Màn hình chuẩn bị ---------- */
@@ -492,7 +491,7 @@
     $('.champions-body', box).innerHTML = `<p class="champions-kicker">Trust Your Luck</p>
       <h2 id="champions-title">${tables.length > 1 ? 'Chúc mừng sáu người chơi!' : 'Người chơi mới!'}</h2>
       <ul class="${tables.length > 1 ? '' : 'solo'}">${tables.map((t, i) => `
-        <li style="--i:${i}"><span>Bàn ${t + 1}</span><b>${player(t)}</b></li>`).join('')}</ul>
+        <li style="--i:${i}"><b>${player(t)}</b></li>`).join('')}</ul>
       <button class="btn gold big" type="button" value="close" autofocus>Tiếp tục</button>`;
     box.showModal();
     const canvas = $('canvas', box);
@@ -521,7 +520,7 @@
     box.innerHTML = `<p class="reveal-no">Phong bì ${esc(gift.name)}</p>
       <div class="reveal-art">${giftArt(gift.id)}</div>
       <h2 id="reveal-name">Số ${entry.number}</h2>
-      <p class="reveal-who">Chúc mừng <b>${player(entry.table)}</b>, bàn ${entry.table + 1}</p>
+      <p class="reveal-who">Chúc mừng <b>${player(entry.table)}</b></p>
       <button class="btn" type="button" value="close" autofocus>Tiếp tục</button>`;
     box.showModal();
     fx.sound.win();

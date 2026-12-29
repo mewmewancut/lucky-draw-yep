@@ -222,6 +222,14 @@ button.env:disabled { opacity: .65; }
 .env p { font-weight: 600; font-size: 1rem; line-height: 1.2; min-height: 2.4em; }
 .seal, .env-no { flex: none; width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: #3b2a00; font: 700 1.6rem/1 var(--display); }
 .env.opened { background: #fff; }
+/* Phong bì dán kín: nắp tam giác phía trên, hai mép gấp phía dưới, dấu niêm ở mũi nắp. */
+.sealed-env { justify-content: flex-end; padding-bottom: 1.4rem; background:
+  linear-gradient(to top right, #c3d3fa 49.6%, transparent 50%) left bottom / 50% 55% no-repeat,
+  linear-gradient(to top left, #c3d3fa 49.6%, transparent 50%) right bottom / 50% 55% no-repeat,
+  #e8eefe; }
+.sealed-env .flap { position: absolute; inset: 0 0 auto; height: 56%; background: linear-gradient(#9fb6f4, #b9ccfa); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.sealed-env .seal { position: absolute; left: 50%; top: 56%; translate: -50% -50%; box-shadow: 0 .2rem .6rem rgba(5, 18, 70, .35); }
+.sealed-env p { position: relative; display: grid; place-items: center; width: 100%; padding: .3rem .4rem; border-radius: .4rem; background: #fff; }
 .env-name { margin-top: .5rem; min-height: 2.9em; }
 .env-name b { display: block; font-size: 1.15rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .env-name span { color: var(--soft); }
