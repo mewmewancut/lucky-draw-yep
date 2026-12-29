@@ -105,7 +105,7 @@
     startCards: null,                    // số rút ban đầu, chốt ở bước Rút dây
     cards: Array(TABLES).fill(null),     // số đang giữ, theo bàn
     timer: { status: 'idle', endsAt: 0, left: SECONDS * 1000 },
-    log: [],                             // [{ type: 'swap' | 'refuse', a, b, refusedBy }]
+    log: [],                             // [{ type: 'swap', a, b }]
     exchangeDone: false,
     final: null,                         // { players: [a, b], choices: ['keep'|'swap', ...], swapped }
     opened: [],                          // [{ number, table, giftId }]
@@ -256,38 +256,25 @@
     s.round.timer = newRound().timer;
   }
 
-  function checkPair(s, a, b) {
+  // Đổi số của hai người. Chỉ làm sau khi hết giờ, khi MC đã xác nhận cả hai đồng ý.
+  function swapNumbers(s, a, b) {
     needExchange(s);
-    if (s.round.timer.status === 'idle') fail('Hãy bấm bắt đầu đồng hồ trước khi ghi đổi số.');
+    if (s.round.timer.status !== 'done') fail('Đợi hết 60 giây rồi mới đổi số.');
     if (a === b || ![a, b].every((t) => Number.isInteger(t) && t >= 0 && t < TABLES)) fail('Hãy chọn hai người khác nhau.');
     [a, b].forEach((t) => {
       if (swapCount(s, t)) fail(`${s.round.winners[t]} (bàn ${t + 1}) đã đổi một lần, phải giữ số mới.`);
     });
+    const c = s.round.cards;
+    [c[a], c[b]] = [c[b], c[a]];
+    s.round.log.push({ type: 'swap', a, b });
   }
 
-  // Ghi một đề nghị đổi. Chỉ đổi khi cả hai đồng ý; bị từ chối thì không ai mất lượt.
-  function recordOffer(s, { a, b, agreeA, agreeB, now, beforeBell = false }) {
-    checkPair(s, a, b);
-    if (typeof agreeA !== 'boolean' || typeof agreeB !== 'boolean') fail('Hãy hỏi và ghi ý kiến của cả hai người.');
-    if (timerLeft(s, now) <= 0 && !beforeBell) fail('Đã hết giờ. Chỉ ghi được thỏa thuận có trước khi hết giờ.');
-    if (agreeA && agreeB) {
-      const c = s.round.cards;
-      [c[a], c[b]] = [c[b], c[a]];
-      s.round.log.push({ type: 'swap', a, b });
-      return true;
-    }
-    s.round.log.push({ type: 'refuse', a, b, refusedBy: [a, b].filter((_, i) => ![agreeA, agreeB][i]) });
-    return false;
-  }
-
-  function undoOffer(s) {
+  function undoSwap(s) {
     needExchange(s);
     const last = s.round.log.pop();
     if (!last) fail('Chưa có gì để hoàn tác.');
-    if (last.type === 'swap') {
-      const c = s.round.cards;
-      [c[last.a], c[last.b]] = [c[last.b], c[last.a]];
-    }
+    const c = s.round.cards;
+    [c[last.a], c[last.b]] = [c[last.b], c[last.a]];
   }
 
   function finishExchange(s) {
@@ -383,7 +370,7 @@
     if (!filled.every(isNumber) || new Set(filled).size !== filled.length) return false;
     if (!r.timer || !['idle', 'running', 'paused', 'done'].includes(r.timer.status)) return false;
     if (!Number.isFinite(r.timer.endsAt) || !Number.isFinite(r.timer.left)) return false;
-    if (!r.log.every((e) => e && isTable(e.a) && isTable(e.b) && (e.type === 'swap' || (e.type === 'refuse' && Array.isArray(e.refusedBy))))) return false;
+    if (!r.log.every((e) => e && isTable(e.a) && isTable(e.b) && e.type === 'swap')) return false;
     if (!r.startCards) return !r.exchangeDone && !r.opened.length && !r.log.length && !r.final;
     if (!isSet(r.startCards) || !isSet(r.cards)) return false;
     if (!r.exchangeDone && (r.opened.length || r.final)) return false;
@@ -473,9 +460,7 @@
     }
     lines.push('', 'NHẬT KÝ ĐỔI SỐ');
     if (!s.round.log.length) lines.push('- Không có');
-    s.round.log.forEach((e) => lines.push(e.type === 'swap'
-      ? `- ${who(e.a)} đổi số với ${who(e.b)}`
-      : `- ${who(e.a)} và ${who(e.b)}: không đổi, ${e.refusedBy.map(who).join(' và ')} từ chối`));
+    s.round.log.forEach((e) => lines.push(`- ${who(e.a)} đổi số với ${who(e.b)}`));
     if (s.round.final) {
       lines.push('', 'HAI NGƯỜI CUỐI');
       s.round.final.players.forEach((t, i) => lines.push(`- ${who(t)}: ${s.round.final.choices[i] === 'swap' ? 'ĐỔI' : 'GIỮ'}`));
@@ -489,7 +474,7 @@
     parseNames, checkLists, giftMapOk, newState, hasStarted, hasAllWinners, isFinished, holderOf, swapCount,
     setList, setGift, setPremium, premiumOk, shuffleGifts, spinProblems, poolOf, spinAll, respinAbsent,
     setCard, lockCards, unlockCards, timerLeft, startTimer, pauseTimer, tickTimer, resetTimer,
-    recordOffer, undoOffer, finishExchange, lastTwo, awaitingFinal, decideFinal, openEnvelope,
+    swapNumbers, undoSwap, finishExchange, lastTwo, awaitingFinal, decideFinal, openEnvelope,
     blockedReason, resetRound, serialize, deserialize, resultRows, toCsv, toReport,
   };
 });

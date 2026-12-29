@@ -55,7 +55,7 @@
 
   /* ---------- Vòng quay ---------- */
 
-  const SLICES = ['#f4f8ff', '#2f5bea', '#9be8fb', '#16459a'];
+  const SLICES = ['#edf1ff', '#3260ec', '#9ae6fb', '#174597'];
   const INKS = ['#12367f', '#ffffff', '#0d2c6b', '#ffffff'];
 
   // Kim chỉ nằm bên phải (góc 0), nên tên trúng nằm ngang và đọc được ngay.
@@ -78,14 +78,14 @@
       ctx.beginPath(); ctx.moveTo(c, c);
       if (n === 1) ctx.arc(c, c, r, 0, TAU); else ctx.arc(c, c, r, i * slice, (i + 1) * slice);
       ctx.closePath();
-      ctx.fillStyle = lit ? '#f3d273' : SLICES[k];
+      ctx.fillStyle = lit ? '#e2d394' : SLICES[k];
       ctx.fill();
       ctx.strokeStyle = 'rgba(10,30,90,.35)'; ctx.lineWidth = n > 60 ? 0.3 : 1; ctx.stroke();
       if (font < 7) return;
       ctx.save();
       ctx.translate(c, c); ctx.rotate((i + 0.5) * slice);
       ctx.fillStyle = lit ? '#3b2a00' : INKS[k];
-      ctx.font = `600 ${font}px Calibri, Carlito, "Segoe UI", sans-serif`;
+      ctx.font = `600 ${font}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       let text = name;
       const room = r * 0.68;
@@ -141,7 +141,7 @@
     const run = ++confettiRun;
     const w = innerWidth, h = innerHeight;
     const ctx = fitCanvas(canvas, w, h);
-    const colors = ['#f3d273', '#9be8fb', '#ffffff', '#5b84ff', '#ff8a80'];
+    const colors = ['#e2d394', '#9ae6fb', '#ffffff', '#3260ec', '#82aad8'];
     const bits = Array.from({ length: count }, (_, i) => ({
       x: i % 2 ? w * 0.05 : w * 0.95, y: h * 0.75,
       vx: (i % 2 ? 1 : -1) * w * (0.15 + Math.random() * 0.55), vy: -h * (0.7 + Math.random() * 0.75),

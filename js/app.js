@@ -6,8 +6,7 @@
   const STORE = 'trust-your-luck:v1';
   const SOUND_STORE = 'trust-your-luck:sound';
   const SETUP_HASH = '#chuan-bi';
-  const THEMES = ['dark', 'light', 'light', 'dark', 'light', 'dark', 'dark', 'dark'];
-
+  
   const $ = (sel, from = document) => from.querySelector(sel);
   const $$ = (sel, from = document) => [...from.querySelectorAll(sel)];
   const stage = $('#stage'), bar = $('#bar');
@@ -37,10 +36,10 @@
   // Trạng thái tạm của giao diện, không lưu.
   const ui = {
     view: 'show', giftsOpen: false, spinning: false, angles: Array(L.TABLES).fill(null),
-    pair: [], agree: [null, null], beforeBell: false, final: [null, null], shown: '',
+    picked: null, dragged: null, final: [null, null], shown: '',
   };
-  const clearOffer = () => { ui.pair = []; ui.agree = [null, null]; ui.beforeBell = false; };
-  const clearRoundUi = () => { clearOffer(); ui.final = [null, null]; ui.angles.fill(null); };
+  const clearPick = () => { ui.picked = null; ui.dragged = null; };
+  const clearRoundUi = () => { clearPick(); ui.final = [null, null]; ui.angles.fill(null); };
 
   // Chạy một thao tác theo luật: thành công thì lưu và vẽ lại, sai luật thì báo lý do.
   function act(fn) {
@@ -101,8 +100,8 @@
 
   function viewIntro() {
     return `<section class="hero"><div>
-        <p class="eyebrow">Lucky Draw</p><h1 class="huge">Trust<br>your luck</h1>
-        <p class="lead">Vòng quay may mắn</p>
+        <p class="yep">Year End Party</p><h1 class="spark">Spark the<br>Impact 2026</h1>
+        <p class="lead">Vòng quay may mắn · Trust your luck</p>
         <button class="btn big" data-do="next">${state.round.winners[0] ? 'Tiếp tục' : 'Bắt đầu'}</button>
       </div>${heroGift}</section>`;
   }
@@ -169,30 +168,19 @@
       ${canUnlock ? '<p class="foot"><button class="link" data-do="unlock-cards">Ghi nhầm? Sửa số thẻ</button></p>' : ''}`;
   }
 
-  function offerPanel() {
+  function swapPanel() {
     const r = state.round;
+    const swaps = r.log.length;
     if (r.exchangeDone) {
-      const n = r.log.filter((e) => e.type === 'swap').length;
-      return `<div class="offer"><p><b>Đã chốt số.</b> ${n ? `Có ${n} cặp đổi số.` : 'Không ai đổi số.'}</p>
+      return `<div class="offer"><p><b>Đã chốt số.</b> ${swaps ? `Có ${swaps} cặp đổi số.` : 'Không ai đổi số.'}</p>
         <button class="btn" data-do="next">Sang mở quà${icon('next')}</button></div>`;
     }
-    if (r.timer.status === 'idle') return '<div class="offer"><p>Bấm <b>Bắt đầu</b> để chạy 60 giây, sau đó ghi các cặp muốn đổi tại đây.</p></div>';
-    const last = r.log[r.log.length - 1];
-    const undo = last ? `<p class="last">Vừa ghi: ${player(last.a)} và ${player(last.b)} ${last.type === 'swap' ? 'đã đổi số' : 'không đổi'}.
-      <button class="link" data-do="undo">Hoàn tác</button></p>` : '';
-    if (ui.pair.length < 2) {
-      return `<div class="offer"><p>${ui.pair.length ? `<b>${player(ui.pair[0])}</b> muốn đổi với ai? Bấm chọn người thứ hai.` : 'Có người muốn đổi? Bấm chọn hai người ở trên.'}</p>${undo}</div>`;
+    if (r.timer.status !== 'done') {
+      return `<div class="offer"><p>${r.timer.status === 'idle' ? 'Bấm <b>Bắt đầu</b> để chạy 60 giây.' : 'Sáu người đang thương lượng.'} Hết giờ, xác nhận với MC rồi kéo số để đổi.</p></div>`;
     }
-    const late = r.timer.status === 'done';
-    const ready = ui.agree.every((x) => x !== null) && (!late || ui.beforeBell);
-    const yes = ui.agree[0] && ui.agree[1];
-    return `<div class="offer"><div class="votes">${ui.pair.map((t, i) => `
-        <div class="vote"><span><b>${player(t)}</b>, số ${r.cards[t]}</span>
-          <span class="seg"><button data-do="agree" data-arg="${i}-1" aria-pressed="${ui.agree[i] === true}">Đồng ý</button><button data-do="agree" data-arg="${i}-0" aria-pressed="${ui.agree[i] === false}" class="no">Từ chối</button></span>
-        </div>`).join('')}</div>
-      ${late ? `<label class="check"><input type="checkbox" data-change="before-bell" ${ui.beforeBell ? 'checked' : ''}> Hai người đã thỏa thuận trước khi hết giờ</label>` : ''}
-      <div class="row"><button class="btn" data-do="offer" ${ready ? '' : 'disabled'}>${ui.agree.includes(false) ? 'Ghi: không đổi' : yes ? 'Xác nhận đổi số' : 'Hỏi ý kiến cả hai'}</button>
-        <button class="btn ghost" data-do="cancel-offer">Bỏ chọn</button></div></div>`;
+    const last = r.log[swaps - 1];
+    return `<div class="offer"><p>${ui.picked === null ? '<b>Kéo số</b> của người này thả vào người kia để đổi. Không ai đổi thì bấm <b>Chốt số</b>.' : `Bấm người muốn đổi với <b>${player(ui.picked)}</b>.`}</p>
+      ${last ? `<p class="last">Vừa đổi: ${player(last.a)} và ${player(last.b)}. <button class="link" data-do="undo">Hoàn tác</button></p>` : ''}</div>`;
   }
 
   function timerButtons() {
@@ -201,21 +189,22 @@
     const main = { idle: ['timer-start', 'Bắt đầu'], paused: ['timer-start', 'Chạy tiếp'], running: ['timer-pause', 'Tạm dừng'] }[timer.status];
     return `<div class="row center">${main ? `<button class="btn${timer.status === 'running' ? ' ghost' : ' gold'}" data-do="${main[0]}">${main[1]}</button>` : ''}
         ${timer.status === 'idle' ? '' : `<button class="btn ghost" data-do="timer-reset">Đặt lại</button>
-        <button class="btn${timer.status === 'done' ? ' gold' : ' ghost'}" data-do="finish-exchange">Chốt số</button>`}</div>`;
+        ${timer.status === 'done' ? '<button class="btn gold" data-do="finish-exchange">Chốt số</button>' : ''}`}</div>`;
   }
 
   function viewExchange() {
     const r = state.round;
-    const canPick = !r.exchangeDone && r.timer.status !== 'idle';
+    const canSwap = !r.exchangeDone && r.timer.status === 'done';
     return `${head('Giữ số hay đổi số?')}
       <div class="exchange"><div class="exchange-main">
         <ul class="mini-rules"><li>${icon('swap')}Giữ hoặc đổi</li><li><b>1</b>Đổi tối đa một lần</li><li>${icon('check')}Cả hai cùng đồng ý</li></ul>
         <div class="tokens">${L.range(L.TABLES).map((t) => {
           const swapped = L.swapCount(state, t) > 0;
-          return `<button class="token" data-do="pick" data-arg="${t}" aria-pressed="${ui.pair.includes(t)}" ${canPick && !swapped ? '' : 'disabled'}>
-            <span class="ticket">${r.cards[t]}</span><span class="token-text"><span class="tag">Bàn ${t + 1}${swapped ? ' · Đã đổi' : ''}</span><b>${player(t)}</b></span></button>`;
+          const free = canSwap && !swapped;
+          return `<div class="token${swapped ? ' swapped' : ''}" role="button" data-do="pick" data-arg="${t}" aria-pressed="${ui.picked === t}" ${free ? 'tabindex="0" draggable="true"' : 'aria-disabled="true"'}>
+            <span class="ticket">${r.cards[t]}</span><span class="token-text"><span class="tag">Bàn ${t + 1}${swapped ? ' · Đã đổi' : ''}</span><b>${player(t)}</b></span></div>`;
         }).join('')}</div>
-        ${offerPanel()}
+        ${swapPanel()}
       </div>
       <div class="exchange-side">
         <div class="clock" id="clock"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="track" cx="100" cy="100" r="94"/><circle class="arc" cx="100" cy="100" r="94" pathLength="100"/></svg>
@@ -258,7 +247,7 @@
 
   function viewEnd() {
     return `<section class="finale"><div>
-        <p class="eyebrow">Lucky Draw</p><h1 class="huge">Trust<br>your luck</h1>
+        <p class="yep">Lucky Draw</p><h1 class="spark">Trust<br>your luck</h1>
         <p class="lead">Chúc mừng sáu người may mắn!</p>
         <div class="row"><button class="btn" data-do="export-csv">Xuất bảng CSV</button><button class="btn ghost" data-do="export-txt">Xuất biên bản</button></div>
       </div>
@@ -295,7 +284,7 @@
   function giftSetup(locked) {
     if (!ui.giftsOpen) {
       return `<div class="sealed">${icon('lock')}<div><p><b>Đáp án đang được giấu.</b> Đã bố trí ${state.giftMap.filter(Boolean).length}/6 số.</p>
-        <p>Chỉ mở khi màn chiếu đã tắt.</p></div><button class="btn" data-do="gifts-open">Mở khu vực kín</button></div>`;
+        <p>Chỉ mở khi màn chiếu đã tắt.</p></div>${locked ? '' : '<button class="btn" data-do="gifts-shuffle">Xếp ngẫu nhiên</button>'}<button class="btn ghost" data-do="gifts-open">Mở khu vực kín</button></div>`;
     }
     return `<div class="gift-map">${L.range(6).map((i) => `
         <label><span class="ticket">${i + 1}</span><select data-change="gift" data-arg="${i + 1}" aria-label="Quà cho số ${i + 1}" ${locked ? 'disabled' : ''}>
@@ -385,7 +374,8 @@
 
     const screen = ui.view === 'setup' ? 'setup' : `s${state.step}`;
     const changed = screen !== ui.shown;
-    const theme = ui.view === 'setup' ? 'light' : THEMES[state.step];
+    // Màn chiếu luôn nền xanh đêm; chỉ màn Chuẩn bị của ban tổ chức dùng nền sáng.
+    const theme = ui.view === 'setup' ? 'light' : 'dark';
     ui.shown = screen;
     document.body.dataset.theme = theme;
     document.body.dataset.screen = screen;
@@ -412,7 +402,7 @@
     if (ui.spinning || step < 0 || step >= L.STEPS.length) return;
     const why = L.blockedReason(state, step);
     if (why) { toast(why, true); return; }
-    clearOffer();
+    clearPick();
     state.step = step;
     save();
     render();
@@ -521,6 +511,14 @@
     return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
   }
 
+  function swap(a, b) {
+    clearPick();
+    if (act(() => L.swapNumbers(state, a, b))) {
+      fx.sound.stop();
+      toast(`${state.round.winners[a]} và ${state.round.winners[b]} đã đổi số.`);
+    } else render();
+  }
+
   const actions = {
     next: () => goStep(state.step + 1),
     prev: () => goStep(state.step - 1),
@@ -549,44 +547,28 @@
     'unlock-cards': async () => {
       if (!await ask('Sửa số thẻ?', 'Đồng hồ và mọi lần đổi số đã ghi sẽ bị xóa. Số thẻ quay về lúc rút ban đầu.', 'Sửa số thẻ', true)) return;
       ui.final = [null, null];
-      clearOffer();
+      clearPick();
       act(() => L.unlockCards(state));
     },
 
     'timer-start': () => { fx.sound.beep(); act(() => L.startTimer(state, Date.now())); },
     'timer-pause': () => act(() => L.pauseTimer(state, Date.now())),
     'timer-reset': async () => {
-      if (!await ask('Đặt lại đồng hồ?', 'Đồng hồ quay về 60 giây. Các lần đổi số đã ghi được giữ nguyên.', 'Đặt lại')) return;
-      clearOffer();
+      if (!await ask('Đặt lại đồng hồ?', 'Đồng hồ quay về 60 giây. Các cặp đã đổi số được giữ nguyên.', 'Đặt lại')) return;
+      clearPick();
       act(() => L.resetTimer(state));
     },
     pick: (arg) => {
       const t = +arg;
-      if (ui.pair.includes(t)) ui.pair = ui.pair.filter((x) => x !== t);
-      else ui.pair = [...ui.pair, t].slice(-2);
-      ui.agree = [null, null];
-      ui.beforeBell = false;
+      // Cách thay cho kéo thả: bấm người thứ nhất rồi bấm người thứ hai.
+      if (ui.picked !== null && ui.picked !== t) { swap(ui.picked, t); return; }
+      ui.picked = ui.picked === t ? null : t;
       render();
     },
-    agree: (arg) => { const [i, v] = arg.split('-').map(Number); ui.agree[i] = v === 1; render(); },
-    'cancel-offer': () => { clearOffer(); render(); },
-    offer: () => {
-      const [a, b] = ui.pair;
-      const swapped = act(() => {
-        const result = L.recordOffer(state, { a, b, agreeA: ui.agree[0], agreeB: ui.agree[1], now: Date.now(), beforeBell: ui.beforeBell });
-        clearOffer();
-        return result;
-      });
-      if (swapped) { fx.sound.stop(); toast('Đã đổi số cho hai người.'); }
-    },
-    undo: async () => {
-      if (!await ask('Hoàn tác lần ghi vừa rồi?', 'Nếu lần đó đã đổi số, hai người nhận lại số cũ và lượt đổi của mình.', 'Hoàn tác')) return;
-      act(() => L.undoOffer(state));
-    },
+    undo: () => act(() => L.undoSwap(state)),
     'finish-exchange': async () => {
-      const early = L.timerLeft(state, Date.now()) > 0;
-      if (!await ask('Chốt số của cả sáu người?', `${early ? 'Đồng hồ chưa hết giờ. ' : ''}Sau khi chốt, vòng đổi số kết thúc và bắt đầu mở quà.`, 'Chốt số')) return;
-      clearOffer();
+      if (!await ask('Chốt số của cả sáu người?', 'Sau khi chốt, vòng đổi số kết thúc và bắt đầu mở quà.', 'Chốt số')) return;
+      clearPick();
       if (act(() => L.finishExchange(state))) goStep(6);
     },
 
@@ -608,7 +590,7 @@
     'gifts-close': () => { ui.giftsOpen = false; render(); },
     'gifts-shuffle': async () => {
       if (state.giftMap.some(Boolean) && !await ask('Xếp lại ngẫu nhiên?', 'Bố trí hiện tại sẽ bị thay. Nhớ xếp lại quà trong phong bì thật.', 'Xếp lại')) return;
-      act(() => L.shuffleGifts(state));
+      if (act(() => L.shuffleGifts(state))) toast('Đã xếp ngẫu nhiên quà vào số 1–6.');
     },
 
     'export-csv': () => download(`trust-your-luck-${stamp()}.csv`, 'text/csv;charset=utf-8', L.toCsv(state)),
@@ -634,12 +616,49 @@
 
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-do]');
-    if (el && !el.disabled && !ui.spinning) actions[el.dataset.do](el.dataset.arg);
+    // Nút ở thanh bước vẫn bấm được khi aria-disabled để báo lý do.
+    if (el && !el.disabled && !el.matches('.token[aria-disabled]') && !ui.spinning) actions[el.dataset.do](el.dataset.arg);
   });
   $$('#help, #reveal, #champions').forEach((box) => box.addEventListener('click', (e) => {
     if (e.target.closest('[value=close]')) box.close();
   }));
   $$('#reveal, #champions').forEach((box) => box.addEventListener('close', () => stage.focus({ preventScroll: true })));
+
+  /* Kéo số của người này thả vào người kia để đổi. */
+  const dropTarget = (e) => {
+    const el = e.target.closest('.token[draggable]');
+    return el && ui.dragged !== null && +el.dataset.arg !== ui.dragged ? el : null;
+  };
+  const unmark = () => $$('.token.over', stage).forEach((el) => el.classList.remove('over'));
+  stage.addEventListener('dragstart', (e) => {
+    const el = e.target.closest && e.target.closest('.token[draggable]');
+    if (!el) return;
+    ui.dragged = +el.dataset.arg;
+    e.dataTransfer.setData('text/plain', el.dataset.arg); // Firefox cần dòng này mới cho kéo
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  stage.addEventListener('dragover', (e) => {
+    const el = dropTarget(e);
+    if (!el) return;
+    e.preventDefault();
+    if (!el.classList.contains('over')) { unmark(); el.classList.add('over'); }
+  });
+  stage.addEventListener('dragleave', (e) => {
+    const el = dropTarget(e);
+    if (el && !el.contains(e.relatedTarget)) el.classList.remove('over');
+  });
+  stage.addEventListener('drop', (e) => {
+    const el = dropTarget(e);
+    if (!el) return;
+    e.preventDefault();
+    swap(ui.dragged, +el.dataset.arg);
+  });
+  stage.addEventListener('dragend', () => { ui.dragged = null; unmark(); });
+  stage.addEventListener('keydown', (e) => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.matches('.token')) return;
+    e.preventDefault();
+    e.target.click();
+  });
 
   stage.addEventListener('input', (e) => {
     const t = e.target.dataset.list;
@@ -654,7 +673,6 @@
     const kind = e.target.dataset.change;
     if (kind === 'premium') act(() => L.setPremium(state, e.target.dataset.arg, e.target.value || null));
     if (kind === 'gift') act(() => L.setGift(state, +e.target.dataset.arg, e.target.value || null));
-    if (kind === 'before-bell') { ui.beforeBell = e.target.checked; render(); }
   });
 
   document.addEventListener('keydown', (e) => {
@@ -697,5 +715,7 @@
 
   route();
   if (!ui.shown) render();
+  // Tên trên vòng quay vẽ bằng canvas nên cần vẽ lại khi font đã tải xong.
+  if (document.fonts) document.fonts.load('600 16px "Be Vietnam Pro"').then(drawWheels, () => {});
   if (loaded.damaged) toast('Dữ liệu đã lưu bị hỏng một phần nên phần đó được bỏ qua. Hãy kiểm tra lại mục Chuẩn bị.', true);
 })();

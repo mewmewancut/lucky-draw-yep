@@ -33,7 +33,10 @@ function atOpen() {
   L.finishExchange(s);
   return s;
 }
-const offer = (s, a, b, agreeA = true, agreeB = true, extra = {}) => L.recordOffer(s, { a, b, agreeA, agreeB, now: NOW + 1000, ...extra });
+function swap(s, a, b) {
+  L.tickTimer(s, NOW + 60000);
+  L.swapNumbers(s, a, b);
+}
 const rejects = (fn, pattern) => assert.throws(fn, (e) => e instanceof L.RuleError && pattern.test(e.message));
 
 test('randomInt: loại phần dư để không lệch xác suất', () => {
@@ -127,40 +130,33 @@ test('đồng hồ: chạy, tạm dừng, chạy tiếp, hết giờ', () => {
   assert.equal(L.timerLeft(s, NOW), 0);
 });
 
-test('đổi số: cả hai đồng ý, mỗi người tối đa một lần', () => {
+test('đổi số: mỗi người tối đa một lần', () => {
   const s = atExchange();
-  assert.equal(offer(s, 0, 1), true);
+  swap(s, 0, 1);
   assert.deepEqual(s.round.cards, [2, 1, 3, 4, 5, 6]);
-  rejects(() => offer(s, 1, 2), /đã đổi một lần/);
-  rejects(() => offer(s, 0, 1), /đã đổi một lần/);
-  rejects(() => offer(s, 3, 3), /khác nhau/);
+  rejects(() => swap(s, 1, 2), /đã đổi một lần/);
+  rejects(() => swap(s, 0, 1), /đã đổi một lần/);
+  rejects(() => swap(s, 3, 3), /khác nhau/);
 });
 
-test('đổi số: một bên từ chối thì không đổi và không mất lượt', () => {
-  const s = atExchange();
-  assert.equal(offer(s, 0, 1, true, false), false);
-  assert.deepEqual(s.round.cards, [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(s.round.log[0].refusedBy, [1]);
-  assert.equal(offer(s, 1, 2), true);
-  rejects(() => offer(s, 3, 4, true, null), /cả hai/);
-});
-
-test('đổi số: cần đồng hồ; hết giờ chỉ nhận thỏa thuận có trước', () => {
+test('đổi số: chỉ đổi được sau khi hết giờ', () => {
   const s = atCards();
   L.lockCards(s);
-  rejects(() => offer(s, 0, 1), /đồng hồ/);
+  rejects(() => L.swapNumbers(s, 0, 1), /hết 60 giây/);
   rejects(() => L.finishExchange(s), /60 giây/);
   L.startTimer(s, NOW);
-  rejects(() => offer(s, 0, 1, true, true, { now: NOW + 60000 }), /hết giờ/);
-  assert.equal(offer(s, 0, 1, true, true, { now: NOW + 60000, beforeBell: true }), true);
+  rejects(() => L.swapNumbers(s, 0, 1), /hết 60 giây/);
+  assert.equal(L.tickTimer(s, NOW + 60000), true);
+  L.swapNumbers(s, 0, 1);
+  assert.deepEqual(s.round.cards, [2, 1, 3, 4, 5, 6]);
 });
 
 test('hoàn tác và sửa số thẻ trả lại đúng số', () => {
   const s = atExchange();
-  offer(s, 0, 5);
-  L.undoOffer(s);
+  swap(s, 0, 5);
+  L.undoSwap(s);
   assert.deepEqual(s.round.cards, [1, 2, 3, 4, 5, 6]);
-  offer(s, 0, 5);
+  swap(s, 0, 5);
   L.unlockCards(s);
   assert.deepEqual(s.round.cards, [1, 2, 3, 4, 5, 6]);
   assert.equal(s.round.startCards, null);
@@ -169,7 +165,7 @@ test('hoàn tác và sửa số thẻ trả lại đúng số', () => {
 
 test('mở quà: phong bì trao cho người giữ số, hai người cuối phải chọn trước', () => {
   const s = atExchange();
-  offer(s, 0, 1);
+  swap(s, 0, 1);
   rejects(() => L.openEnvelope(s, 1), /chốt/);
   L.finishExchange(s);
   assert.deepEqual(L.openEnvelope(s, 1), { number: 1, table: 1, giftId: ids[0] });
@@ -184,7 +180,7 @@ test('mở quà: phong bì trao cho người giữ số, hai người cuối ph�
 test('hai người cuối: chỉ đổi khi cả hai chọn ĐỔI, kể cả đã đổi ở vòng trước', () => {
   for (const [choices, swapped] of [[['keep', 'keep'], false], [['swap', 'keep'], false], [['keep', 'swap'], false], [['swap', 'swap'], true]]) {
     const s = atExchange();
-    offer(s, 4, 5);
+    swap(s, 4, 5);
     L.finishExchange(s);
     [1, 2, 3, 4].forEach((n) => L.openEnvelope(s, n));
     assert.equal(L.decideFinal(s, choices), swapped);
