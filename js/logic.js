@@ -19,7 +19,7 @@
   const GIFTS = [
     { id: 'massage', name: 'Máy massage cổ vai gáy' },
     { id: 'bottle', name: 'Bình giữ nhiệt LocknLock' },
-    { id: 'mouse', name: 'Chuột không dây Attack Shark R1', special: true },
+    { id: 'mouse', name: 'Chuột không dây Attack Shark R1' },
     { id: 'earbuds', name: 'Tai nghe Anker Soundcore R60i NC' },
     { id: 'kettle', name: 'Ấm siêu tốc Elmich' },
     { id: 'powerbank', name: 'Sạc dự phòng UGREEN' },
@@ -111,13 +111,20 @@
     opened: [],                          // [{ number, table, giftId }]
   });
 
-  const newState = () => ({
+  // preset (js/preset.js) chỉ điền danh sách và hai món vòng cuối; bố trí số - quà luôn để trống.
+  const newState = (preset) => ({
     version: VERSION, step: 0,
-    lists: Array(TABLES).fill(''),
+    lists: range(TABLES).map((t) => (preset ? preset.tables[t].join('\n') : '')),
     giftMap: Array(TABLES).fill(null),   // giftMap[số - 1] = id quà
-    premium: { high: null, low: null },  // hai món để dành cho vòng cuối
+    premium: preset ? { ...preset.premium } : { high: null, low: null }, // hai món để dành cho vòng cuối
     round: newRound(),
   });
+
+  // Đưa danh sách và hai món vòng cuối về mặc định, xóa lượt chơi. Giữ bố trí số - quà vì có thể phong bì đã niêm.
+  function restoreDefaults(s, preset) {
+    const fresh = newState(preset);
+    Object.assign(s, { step: 0, lists: fresh.lists, premium: fresh.premium, round: fresh.round });
+  }
 
   const hasStarted = (s) => s.round.winners.some(Boolean);
   const hasAllWinners = (s) => s.round.winners.every(Boolean);
@@ -251,6 +258,11 @@
     s.round.timer = { status: 'done', endsAt: 0, left: 0 };
     return true;
   }
+  // Bỏ qua thời gian còn lại, coi như đã hết giờ.
+  function skipTimer(s) {
+    needExchange(s);
+    s.round.timer = { status: 'done', endsAt: 0, left: 0 };
+  }
   function resetTimer(s) {
     needExchange(s);
     s.round.timer = newRound().timer;
@@ -271,8 +283,10 @@
 
   function undoSwap(s) {
     needExchange(s);
-    const last = s.round.log.pop();
-    if (!last) fail('Chưa có gì để hoàn tác.');
+    // Phiên lưu từ bản cũ có thể còn mục "từ chối", không tính là lần đổi.
+    const at = s.round.log.map((e) => e.type).lastIndexOf('swap');
+    if (at < 0) fail('Chưa có gì để hoàn tác.');
+    const [last] = s.round.log.splice(at, 1);
     const c = s.round.cards;
     [c[last.a], c[last.b]] = [c[last.b], c[last.a]];
   }
@@ -308,16 +322,25 @@
     return swapped;
   }
 
-  function openEnvelope(s, number) {
-    if (!s.round.exchangeDone) fail('Hãy chốt vòng giữ hoặc đổi số trước.');
-    const table = holderOf(s, number);
-    if (table < 0) fail('Số phong bì không hợp lệ.');
-    if (s.round.opened.some((o) => o.number === number)) fail(`Phong bì số ${number} đã mở.`);
-    if (!s.round.final && lastTwo(s).includes(table)) {
-      fail(awaitingFinal(s) ? 'Hãy ghi lựa chọn GIỮ hay ĐỔI của hai người cuối trước.' : 'Người này vào vòng cuối. Hãy phát quà cho bốn người còn lại trước.');
+  // Phong bì ghi tên quà bên ngoài, số ở bên trong: mở theo quà, người giữ số đó nhận.
+  function envelopeBlock(s, giftId) {
+    if (!s.round.exchangeDone) return 'Hãy chốt vòng giữ hoặc đổi số trước.';
+    if (!giftMapOk(s.giftMap)) return 'Bố trí quà chưa hợp lệ.';
+    if (!giftById(giftId)) return 'Phong bì không hợp lệ.';
+    if (s.round.opened.some((o) => o.giftId === giftId)) return 'Phong bì này đã mở.';
+    if (!PREMIUM.some((k) => s.premium[k] === giftId)) return null;
+    if (!s.round.final) {
+      return awaitingFinal(s) ? 'Hãy ghi lựa chọn GIỮ hay ĐỔI của hai người cuối trước.' : 'Phong bì này còn niêm phong. Hãy mở bốn món còn lại trước.';
     }
-    if (!giftMapOk(s.giftMap)) fail('Bố trí quà chưa hợp lệ.');
-    const entry = { number, table, giftId: s.giftMap[number - 1] };
+    if (giftId === s.premium.low && !s.round.opened.some((o) => o.giftId === s.premium.high)) return 'Hãy mở phong bì quà giá trị cao nhất trước.';
+    return null;
+  }
+
+  function openEnvelope(s, giftId) {
+    const why = envelopeBlock(s, giftId);
+    if (why) fail(why);
+    const number = s.giftMap.indexOf(giftId) + 1;
+    const entry = { number, table: holderOf(s, number), giftId };
     s.round.opened.push(entry);
     return entry;
   }
@@ -370,7 +393,7 @@
     if (!filled.every(isNumber) || new Set(filled).size !== filled.length) return false;
     if (!r.timer || !['idle', 'running', 'paused', 'done'].includes(r.timer.status)) return false;
     if (!Number.isFinite(r.timer.endsAt) || !Number.isFinite(r.timer.left)) return false;
-    if (!r.log.every((e) => e && isTable(e.a) && isTable(e.b) && e.type === 'swap')) return false;
+    if (!r.log.every((e) => e && isTable(e.a) && isTable(e.b) && (e.type === 'swap' || e.type === 'refuse'))) return false;
     if (!r.startCards) return !r.exchangeDone && !r.opened.length && !r.log.length && !r.final;
     if (!isSet(r.startCards) || !isSet(r.cards)) return false;
     if (!r.exchangeDone && (r.opened.length || r.final)) return false;
@@ -379,6 +402,11 @@
     if (r.final && !(Array.isArray(r.final.players) && r.final.players.every(isTable) && Array.isArray(r.final.choices))) return false;
     return !!r.final || r.opened.every((o) => !lastTwo(s).includes(o.table));
   }
+
+  // Trình duyệt chưa có dữ liệu thì dùng mặc định; đã có (kể cả đã xóa trắng) thì giữ nguyên dữ liệu đó.
+  const loadState = (text, preset) => (text === null || text === undefined
+    ? { state: newState(preset), damaged: false }
+    : deserialize(text));
 
   // Trả về { state, damaged }. Dữ liệu hỏng được bỏ phần hỏng, giữ lại phần còn dùng được.
   function deserialize(text) {
@@ -411,9 +439,9 @@
     return { state: s, damaged };
   }
 
-  /* ---------- Xuất kết quả ---------- */
+  /* ---------- Kết quả ---------- */
 
-  // Chỉ chứa quà của phong bì đã mở, nên xuất giữa chừng cũng không lộ đáp án.
+  // Chỉ chứa quà của phong bì đã mở, không lộ đáp án.
   function resultRows(s) {
     return range(TABLES).map((t) => {
       const open = s.round.opened.find((o) => o.table === t);
@@ -424,57 +452,17 @@
         card: s.round.startCards ? s.round.cards[t] : null,
         swapped: swapCount(s, t) > 0,
         finalSwapped: !!(s.round.final && s.round.final.swapped && s.round.final.players.includes(t)),
-        gift: gift ? gift.name : null, giftId: gift ? gift.id : null, special: !!(gift && gift.special),
+        gift: gift ? gift.name : null, giftId: gift ? gift.id : null, special: !!(gift && gift.id === s.premium.high),
       };
     });
-  }
-
-  function csvCell(v) {
-    let text = String(v === null || v === undefined ? '' : v);
-    if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`; // chặn Excel hiểu tên là công thức
-    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  }
-
-  function toCsv(s) {
-    const head = ['Bàn', 'Người chơi', 'Số rút ban đầu', 'Số cuối cùng', 'Đổi trong 60 giây', 'Đổi ở lượt hai người cuối', 'Phần quà'];
-    const body = resultRows(s).map((r) => [
-      r.table, r.name, r.startCard, r.card, r.swapped ? 'Có' : 'Không', r.finalSwapped ? 'Có' : 'Không',
-      r.gift || 'Chưa mở',
-    ]);
-    return '\uFEFF' + [head, ...body].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
-  }
-
-  function toReport(s, when) {
-    const who = (t) => `${s.round.winners[t]} (bàn ${t + 1})`;
-    const lines = [
-      'TRUST YOUR LUCK - KẾT QUẢ', `Xuất lúc: ${when}`,
-      `Trạng thái: ${isFinished(s) ? 'Hoàn tất' : 'CHƯA HOÀN TẤT'}`, '',
-    ];
-    resultRows(s).forEach((r) => {
-      const cards = r.card === null ? 'chưa có số' : r.startCard === r.card ? `số ${r.card}` : `số ${r.startCard} -> số ${r.card}`;
-      lines.push(`Bàn ${r.table}: ${r.name || '(chưa quay)'} | ${cards} | ${r.gift || 'Chưa mở'}`);
-    });
-    if (s.round.absent.length) {
-      lines.push('', 'VẮNG MẶT, ĐÃ QUAY LẠI');
-      s.round.absent.forEach((x) => lines.push(`- Bàn ${x.table + 1}: ${x.name}`));
-    }
-    lines.push('', 'NHẬT KÝ ĐỔI SỐ');
-    if (!s.round.log.length) lines.push('- Không có');
-    s.round.log.forEach((e) => lines.push(`- ${who(e.a)} đổi số với ${who(e.b)}`));
-    if (s.round.final) {
-      lines.push('', 'HAI NGƯỜI CUỐI');
-      s.round.final.players.forEach((t, i) => lines.push(`- ${who(t)}: ${s.round.final.choices[i] === 'swap' ? 'ĐỔI' : 'GIỮ'}`));
-      lines.push(`- Kết quả: ${s.round.final.swapped ? 'hai người đổi số cho nhau' : 'giữ nguyên số'}`);
-    }
-    return '\uFEFF' + lines.join('\r\n') + '\r\n';
   }
 
   return {
     TABLES, SECONDS, GIFTS, STEPS, RuleError, hasCrypto, range, giftById, randomInt, shuffle,
     parseNames, checkLists, giftMapOk, newState, hasStarted, hasAllWinners, isFinished, holderOf, swapCount,
     setList, setGift, setPremium, premiumOk, shuffleGifts, spinProblems, poolOf, spinAll, respinAbsent,
-    setCard, lockCards, unlockCards, timerLeft, startTimer, pauseTimer, tickTimer, resetTimer,
-    swapNumbers, undoSwap, finishExchange, lastTwo, awaitingFinal, decideFinal, openEnvelope,
-    blockedReason, resetRound, serialize, deserialize, resultRows, toCsv, toReport,
+    setCard, lockCards, unlockCards, timerLeft, startTimer, pauseTimer, tickTimer, skipTimer, resetTimer,
+    swapNumbers, undoSwap, finishExchange, lastTwo, awaitingFinal, decideFinal, openEnvelope, envelopeBlock, restoreDefaults, loadState,
+    blockedReason, resetRound, serialize, deserialize, resultRows,
   };
 });
