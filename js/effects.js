@@ -1,4 +1,4 @@
-/* Hiệu ứng: nền sao, vòng quay, pháo giấy, âm thanh. Không giữ trạng thái trò chơi. */
+/* Hiệu ứng: nền sao, vòng quay, pháo giấy. Âm thanh ở audio.js. Không giữ trạng thái trò chơi. */
 (function (root) {
   'use strict';
 
@@ -172,32 +172,7 @@
     canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
   }
 
-  /* ---------- Âm thanh ---------- */
-
-  let audio = null;
-  const sound = {
-    on: true,
-    note(freq, at = 0, length = 0.12, volume = 0.12, type = 'sine') {
-      if (!sound.on) return;
-      try {
-        audio = audio || new (root.AudioContext || root.webkitAudioContext)();
-        if (audio.state === 'suspended') audio.resume();
-        const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime + at;
-        osc.type = type; osc.frequency.value = freq;
-        gain.gain.setValueAtTime(volume, t);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-        osc.connect(gain).connect(audio.destination);
-        osc.start(t); osc.stop(t + length);
-      } catch (e) { /* Không có âm thanh thì chương trình vẫn chạy bình thường. */ }
-    },
-    tick() { sound.note(900, 0, 0.03, 0.03, 'square'); },
-    stop() { sound.note(660, 0, 0.25); sound.note(990, 0.08, 0.3); },
-    beep() { sound.note(740, 0, 0.1); },
-    bell() { [0, 0.28, 0.56].forEach((t) => sound.note(520, t, 0.26, 0.2, 'triangle')); },
-    win() { [523, 659, 784, 1047].forEach((f, i) => sound.note(f, i * 0.11, 0.35, 0.13, 'triangle')); },
-  };
-
   root.TYL = Object.assign(root.TYL || {}, {
-    fx: { drawSky, drawWheel, restAngle, indexAt, spinWheels, confetti, stopConfetti, sound },
+    fx: { drawSky, drawWheel, restAngle, indexAt, spinWheels, confetti, stopConfetti },
   });
 })(self);

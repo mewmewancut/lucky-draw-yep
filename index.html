@@ -8,7 +8,7 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#061848">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body data-theme="dark">
   <svg width="0" height="0" class="defs" aria-hidden="true">
@@ -68,6 +68,25 @@
     <div class="champions-body"></div>
   </dialog>
 
+  <dialog id="audio" aria-labelledby="audio-title">
+    <h2 id="audio-title">Âm thanh (dành cho BTC)</h2>
+    <p id="audio-status" role="status"></p>
+    <div class="row"><button class="btn" type="button" data-do="audio-power">Bật âm thanh</button>
+      <button class="btn ghost" type="button" data-do="audio-stop">Dừng mọi tiếng</button></div>
+    <label class="volume">Âm lượng <input id="volume" type="range" min="0" max="100" step="5"> <b id="volume-text"></b></label>
+    <h3>Thử loa (nhạc nghe 8 giây)</h3>
+    <div class="row">
+      <button class="btn small ghost" type="button" data-do="audio-test" data-arg="test">Tiếng thử</button>
+      <button class="btn small ghost" type="button" data-do="audio-test" data-arg="spin">Nhạc quay</button>
+      <button class="btn small ghost" type="button" data-do="audio-test" data-arg="negotiate">Nhạc 60 giây</button>
+      <button class="btn small ghost" type="button" data-do="audio-test" data-arg="celebrate">Nhạc chúc mừng</button>
+      <button class="btn small ghost" type="button" data-do="audio-test" data-arg="hurry">Còn 10 giây</button>
+      <button class="btn small ghost" type="button" data-do="audio-test" data-arg="timeup">Hết giờ</button>
+      <button class="btn small ghost" type="button" data-do="audio-test" data-arg="bigReveal">Mở quà cao nhất</button>
+    </div>
+    <div class="dialog-actions"><button class="btn" value="close" type="button">Đóng</button></div>
+  </dialog>
+
   <dialog id="help" aria-labelledby="help-title">
     <h2 id="help-title">Hướng dẫn sử dụng</h2>
     <div class="help-body">
@@ -89,17 +108,18 @@
         <li><b>Chúc mừng:</b> xem lại sáu người và phần quà.</li>
       </ol>
       <h3>Phím tắt</h3>
-      <p><kbd>←</kbd> <kbd>→</kbd> hoặc bút trình chiếu để chuyển bước, <kbd>F</kbd> để bật toàn màn hình, <kbd>Esc</kbd> để đóng hộp thoại.</p>
+      <p><kbd>←</kbd> <kbd>→</kbd> hoặc bút trình chiếu để chuyển bước, <kbd>M</kbd> để tắt/bật tiếng, <kbd>F</kbd> để bật toàn màn hình, <kbd>Esc</kbd> để đóng hộp thoại.</p>
       <h3>Dữ liệu</h3>
       <p>Mọi thứ được lưu trong trình duyệt của máy này. Tải lại trang không mất kết quả, nhưng máy khác hoặc trình duyệt khác sẽ không thấy.</p>
     </div>
     <div class="dialog-actions"><button class="btn" value="close" type="button">Đã hiểu</button></div>
   </dialog>
 
-  <script src="js/preset.js?v=9"></script>
-  <script src="js/logic.js?v=9"></script>
-  <script src="js/gifts.js?v=9"></script>
-  <script src="js/effects.js?v=9"></script>
-  <script src="js/app.js?v=9"></script>
+  <script src="js/preset.js?v=10"></script>
+  <script src="js/logic.js?v=10"></script>
+  <script src="js/gifts.js?v=10"></script>
+  <script src="js/effects.js?v=10"></script>
+  <script src="js/audio.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 </html>

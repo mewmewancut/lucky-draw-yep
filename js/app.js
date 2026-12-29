@@ -5,6 +5,7 @@
   const { logic: L, fx, giftArt, preset } = window.TYL;
   const STORE = 'trust-your-luck:v1';
   const SOUND_STORE = 'trust-your-luck:sound';
+  const VOLUME_STORE = 'trust-your-luck:volume';
   const SETUP_HASH = '#chuan-bi';
   
   const $ = (sel, from = document) => from.querySelector(sel);
@@ -25,7 +26,20 @@
 
   const loaded = L.loadState(readStore(STORE), preset);
   let state = loaded.state;
-  fx.sound.on = readStore(SOUND_STORE) !== 'off';
+  // Âm thanh mặc định TẮT: BTC bật bằng tay (trình duyệt cũng chỉ cho phát sau một thao tác).
+  const audio = window.TYL.audio.createAudio({
+    Audio: window.Audio,
+    AudioContext: window.AudioContext || window.webkitAudioContext,
+    setTimeout: (f, ms) => window.setTimeout(f, ms), clearTimeout: (id) => window.clearTimeout(id),
+    setInterval: (f, ms) => window.setInterval(f, ms), clearInterval: (id) => window.clearInterval(id),
+    onProblem: (name, kind) => {
+      toast(kind === 'blocked' ? 'Trình duyệt chặn phát nhạc. Tắt rồi bật lại âm thanh.' : 'Không phát được âm thanh. Chương trình vẫn chạy bình thường.', true);
+      paintAudio();
+    },
+  });
+  const savedVolume = readStore(VOLUME_STORE);
+  audio.setVolume(savedVolume === null ? NaN : Number(savedVolume));
+  audio.setEnabled(readStore(SOUND_STORE) === 'on');
 
   function save() {
     const ok = writeStore(STORE, L.serialize(state));
@@ -36,10 +50,23 @@
   // Trạng thái tạm của giao diện, không lưu.
   const ui = {
     view: 'show', giftsOpen: false, spinning: false, angles: Array(L.TABLES).fill(null),
-    picked: null, dragged: null, final: [null, null], shown: '', thinkEnd: 0,
+    picked: null, dragged: null, final: [null, null], shown: '', thinkEnd: 0, thinkRang: false, count: null, lastLeft: null,
   };
   const clearPick = () => { ui.picked = null; ui.dragged = null; };
   const clearRoundUi = () => { clearPick(); ui.final = [null, null]; ui.thinkEnd = 0; ui.angles.fill(null); };
+
+  let countTimers = [];
+  function stopCount() {
+    countTimers.forEach(clearTimeout);
+    countTimers = [];
+    ui.count = null;
+  }
+  // Rời màn: tắt nhạc và mọi đếm ngược phụ. Nhạc chúc mừng được giữ khi sang màn cuối.
+  function quiet(keepCelebration = false) {
+    stopCount();
+    ui.thinkEnd = 0;
+    if (!keepCelebration || audio.current() !== 'celebrate') audio.stopAll();
+  }
 
   // Chạy một thao tác theo luật: thành công thì lưu và vẽ lại, sai luật thì báo lý do.
   function act(fn) {
@@ -102,7 +129,7 @@
     return `<section class="hero"><div>
         <p class="yep">Year End Party</p><h1 class="spark">Spark the<br>Impact 2026</h1>
         <p class="lead">Vòng quay may mắn · Trust your luck</p>
-        <button class="btn big" data-do="next">${state.round.winners[0] ? 'Tiếp tục' : 'Bắt đầu'}</button>
+        <button class="btn big" data-do="welcome">${state.round.winners[0] ? 'Tiếp tục' : 'Bắt đầu'}</button>
       </div>${heroGift}</section>`;
   }
 
@@ -156,7 +183,8 @@
     const count = cards.filter(Boolean).length;
     const side = locked
       ? `<button class="btn big" data-do="next">Sang đổi số${icon('next')}</button>`
-      : `<button class="btn big" data-do="lock-cards" ${count < 6 ? 'disabled' : ''}>Chốt 6 số thẻ</button>`;
+      : `<div class="row"><button class="btn ghost count" data-do="count">${ui.count || 'Đếm 3 - 2 - 1'}</button>
+        <button class="btn big" data-do="lock-cards" ${count < 6 ? 'disabled' : ''}>Chốt 6 số thẻ</button></div>`;
     const canUnlock = locked && !state.round.opened.length;
     return `${head('Rút dây lấy số', locked ? 'Đã chốt số thẻ của cả sáu người.' : `Chọn đầu dây, đếm 3 - 2 - 1 rồi cùng rút và giơ thẻ. Đã ghi ${count}/6.`, side)}
       <div class="cards">${L.range(L.TABLES).map((t) => `
@@ -347,7 +375,8 @@
   const VIEWS = [viewIntro, viewRules, viewSpin, viewCards, viewExchange, viewOpen, viewEnd];
 
   function renderBar() {
-    const tools = `<button class="tool" data-do="sound" aria-pressed="${fx.sound.on}" aria-label="Âm thanh" title="Âm thanh">${icon(fx.sound.on ? 'sound' : 'mute')}</button>
+    const tools = `<button class="tool text sound-toggle" data-do="sound" aria-pressed="${audio.enabled}" title="Bật/tắt âm thanh (M)">${icon(audio.enabled ? 'sound' : 'mute')}${audio.enabled ? 'Có tiếng' : 'Tắt tiếng'}</button>
+      <button class="tool text" data-do="mixer" title="Âm lượng và thử loa">Âm thanh</button>
       ${document.fullscreenEnabled ? `<button class="tool" data-do="fullscreen" aria-label="Toàn màn hình" title="Toàn màn hình (F)">${icon('full')}</button>` : ''}
       <button class="tool" data-do="help" aria-label="Hướng dẫn" title="Hướng dẫn">${icon('help')}</button>`;
     if (ui.view === 'setup') {
@@ -407,7 +436,7 @@
     if (changed) {
       stage.scrollTop = 0;
       scrollTo(0, 0);
-      if (screen === 's6') { fx.confetti($('#confetti'), 220); fx.sound.win(); } else fx.stopConfetti($('#confetti'));
+      if (screen === 's6') fx.confetti($('#confetti'), 220); else fx.stopConfetti($('#confetti'));
     }
     const again = key && $(key, inBar ? bar : stage);
     if (again && !again.disabled) again.focus({ preventScroll: true });
@@ -421,6 +450,7 @@
     const why = L.blockedReason(state, step);
     if (why) { toast(why, true); return; }
     clearPick();
+    quiet(step >= 5 && state.step >= 5);
     state.step = step;
     save();
     render();
@@ -434,6 +464,7 @@
   function route() {
     const view = location.hash === SETUP_HASH ? 'setup' : 'show';
     if (view === ui.view) return;
+    quiet();
     ui.view = view;
     ui.giftsOpen = false;
     render();
@@ -442,7 +473,8 @@
   async function runWheels(tables) {
     ui.spinning = true;
     document.body.classList.add('spinning');
-    $$('button', stage).concat($$('button', bar)).forEach((b) => { b.disabled = true; });
+    lockButtons();
+    audio.play('spin');
     const cards = $$('.wheel-card', stage);
     const jobs = tables.map((t) => {
       const names = L.poolOf(state, t);
@@ -458,15 +490,16 @@
         onStop: (i, angle) => {
           ui.angles[tables[i]] = angle;
           cards[tables[i]].classList.add('won');
-          fx.sound.stop();
         },
         onTick: () => {
           const now = performance.now();
-          if (now - lastTick > 70) { lastTick = now; fx.sound.tick(); }
+          // Tiếng tích chỉ dùng khi không có nhạc.
+          if (!audio.playing() && now - lastTick > 90) { lastTick = now; audio.cue('tick'); }
         },
       });
     } finally {
       ui.spinning = false;
+      audio.stop(true);
       document.body.classList.remove('spinning');
       render();
     }
@@ -485,9 +518,9 @@
     box.showModal();
     const canvas = $('canvas', box);
     fx.confetti(canvas, 260);
-    fx.sound.win();
+    audio.cue('win');
     // Đợt pháo giấy thứ hai.
-    const again = setTimeout(() => { fx.confetti(canvas, 200); fx.sound.win(); }, 2200);
+    const again = setTimeout(() => fx.confetti(canvas, 200), 2200);
     box.addEventListener('close', () => { clearTimeout(again); fx.stopConfetti(canvas); }, { once: true });
   }
 
@@ -513,25 +546,61 @@
       <p class="reveal-who">Chúc mừng <b>${player(entry.table)}</b></p>
       <button class="btn" type="button" value="close" autofocus>Tiếp tục</button>`;
     box.showModal();
-    fx.sound.win();
   }
 
   function swap(a, b) {
     clearPick();
     if (act(() => L.swapNumbers(state, a, b))) {
-      fx.sound.stop();
       toast(`${state.round.winners[a]} và ${state.round.winners[b]} đã đổi số.`);
     } else render();
   }
 
+  function lockButtons() {
+    // Nút âm thanh vẫn bấm được trong lúc quay để tắt ngay.
+    $$('button', stage).concat($$('button', bar)).filter((b) => !['sound', 'mixer'].includes(b.dataset.do)).forEach((b) => { b.disabled = true; });
+  }
+  function paintAudio() {
+    const box = $('#audio');
+    if (!box) return;
+    $('[data-do=audio-power]', box).textContent = audio.enabled ? 'Tắt âm thanh' : 'Bật âm thanh';
+    $$('[data-do=audio-test]', box).forEach((b) => { b.disabled = !audio.enabled; });
+    $('#volume').value = Math.round(audio.volume * 100);
+    $('#volume-text').textContent = `${Math.round(audio.volume * 100)}%`;
+    const bad = Object.keys(window.TYL.audio.TRACKS).filter((n) => audio.status(n) !== 'ok');
+    $('#audio-status').textContent = bad.length ? `Không phát được: ${bad.map((n) => `${n}.mp3`).join(', ')}` : audio.enabled ? 'Âm thanh đang bật.' : 'Âm thanh đang tắt.';
+  }
+  function toggleSound() {
+    audio.setEnabled(!audio.enabled);
+    writeStore(SOUND_STORE, audio.enabled ? 'on' : 'off');
+    if (audio.enabled) { audio.load(); audio.cue('test'); }
+    renderBar(); // không vẽ lại màn chính, để không làm hỏng vòng quay đang chạy
+    if (ui.spinning) lockButtons();
+    paintAudio();
+  }
+
   const actions = {
     next: () => goStep(state.step + 1),
+    welcome: () => { if (!state.round.winners[0]) audio.cue('welcome'); goStep(1); },
+    count: () => {
+      stopCount();
+      ['3', '2', '1', 'Rút!'].forEach((text, i) => countTimers.push(setTimeout(() => {
+        ui.count = text;
+        audio.cue(i < 3 ? 'count' : 'go');
+        const button = $('.count', stage);
+        if (button) button.textContent = text;
+        if (i === 3) countTimers.push(setTimeout(() => { ui.count = null; const b = $('.count', stage); if (b) b.textContent = 'Đếm 3 - 2 - 1'; }, 1500));
+      }, i * 1000)));
+    },
     prev: () => goStep(state.step - 1),
     step: (arg) => goStep(+arg),
     setup: () => setView('setup'),
     show: () => setView('show'),
     help: () => $('#help').showModal(),
-    sound: () => { fx.sound.on = !fx.sound.on; writeStore(SOUND_STORE, fx.sound.on ? 'on' : 'off'); fx.sound.beep(); render(); },
+    sound: () => toggleSound(),
+    mixer: () => { paintAudio(); $('#audio').showModal(); },
+    'audio-power': () => toggleSound(),
+    'audio-test': (arg) => { if (arg in window.TYL.audio.TRACKS) audio.preview(arg); else audio.cue(arg); },
+    'audio-stop': () => quiet(),
     fullscreen: () => {
       const wait = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
       wait.catch(() => toast('Trình duyệt không cho bật toàn màn hình. Hãy thử phím F11.', true));
@@ -556,12 +625,18 @@
       act(() => L.unlockCards(state));
     },
 
-    'timer-start': () => { fx.sound.beep(); act(() => L.startTimer(state, Date.now())); },
-    'timer-pause': () => act(() => L.pauseTimer(state, Date.now())),
-    'timer-skip': () => { fx.sound.bell(); act(() => L.skipTimer(state)); },
+    'timer-start': () => {
+      const resuming = state.round.timer.status === 'paused';
+      if (!act(() => L.startTimer(state, Date.now()))) return;
+      ui.lastLeft = L.timerLeft(state, Date.now());
+      if (!resuming || !audio.resume('negotiate')) audio.play('negotiate');
+    },
+    'timer-pause': () => { audio.pause(); act(() => L.pauseTimer(state, Date.now())); },
+    'timer-skip': () => { audio.stop(); if (act(() => L.skipTimer(state))) audio.cue('timeup'); },
     'timer-reset': async () => {
       if (!await ask('Đặt lại đồng hồ?', 'Đồng hồ quay về 60 giây. Các cặp đã đổi số được giữ nguyên.', 'Đặt lại')) return;
       clearPick();
+      audio.stopAll();
       act(() => L.resetTimer(state));
     },
     pick: (arg) => {
@@ -580,15 +655,19 @@
 
     open: (arg) => {
       const entry = act(() => L.openEnvelope(state, arg));
-      if (entry) showGift(entry);
+      if (!entry) return;
+      // Quà cao nhất có reveal lớn; phong bì cuối cùng mở ra thì vào nhạc chúc mừng.
+      audio.cue(entry.giftId === state.premium.high ? 'bigReveal' : 'reveal');
+      if (L.isFinished(state)) audio.play('celebrate', 1500);
+      showGift(entry);
     },
     'final-pick': (arg) => { const [i, v] = arg.split('-'); ui.final[i] = v; render(); },
-    think: () => { ui.thinkEnd = Date.now() + 10000; fx.sound.beep(); render(); },
+    think: () => { ui.thinkEnd = Date.now() + 10000; ui.thinkRang = false; audio.cue('think'); render(); },
     final: async () => {
       const said = L.lastTwo(state).map((t, i) => `${state.round.winners[t]}: ${ui.final[i] === 'swap' ? 'ĐỔI' : 'GIỮ'}`).join('. ');
       if (!await ask('BTC xác nhận lựa chọn?', `${said}. Xác nhận rồi thì không sửa được.`, 'Xác nhận')) return;
       const swapped = act(() => L.decideFinal(state, ui.final));
-      if (swapped !== null) { fx.sound.stop(); ui.final = [null, null]; ui.thinkEnd = 0; }
+      if (swapped !== null) { ui.final = [null, null]; ui.thinkEnd = 0; }
     },
 
     'gifts-open': async () => {
@@ -604,18 +683,21 @@
 
     'reset-round': async () => {
       if (!await ask('Reset toàn bộ lượt chơi?', 'Người được chọn, số thẻ, lần đổi và phong bì đã mở sẽ bị xóa. Danh sách và bố trí quà được giữ lại.', 'Reset', true)) return;
+      quiet();
       clearRoundUi();
       act(() => L.resetRound(state));
       toast('Đã reset. Danh sách và bố trí quà vẫn còn.');
     },
     'restore-defaults': async () => {
       if (!await ask('Khôi phục danh sách mặc định?', 'Danh sách sáu bàn và hai món vòng cuối trên máy này sẽ bị thay bằng mặc định, lượt chơi hiện tại bị xóa. Bố trí số và quà được giữ.', 'Khôi phục', true)) return;
+      quiet();
       clearRoundUi();
       act(() => L.restoreDefaults(state, preset));
       toast('Đã khôi phục danh sách mặc định.');
     },
     'reset-all': async () => {
       if (!await ask('Xóa toàn bộ dữ liệu?', 'Danh sách sáu bàn, bố trí quà và kết quả sẽ bị xóa khỏi máy này. Không thể khôi phục.', 'Xóa toàn bộ', true)) return;
+      quiet();
       clearRoundUi();
       ui.giftsOpen = false;
       state = L.newState();
@@ -630,9 +712,17 @@
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-do]');
     // Nút ở thanh bước vẫn bấm được khi aria-disabled để báo lý do.
-    if (el && !el.disabled && !el.matches('.token[aria-disabled]') && !ui.spinning) actions[el.dataset.do](el.dataset.arg);
+    const audioControl = el && /^(sound$|mixer$|audio-)/.test(el.dataset.do);
+    if (el && !el.disabled && !el.matches('.token[aria-disabled]') && (!ui.spinning || audioControl)) actions[el.dataset.do](el.dataset.arg);
   });
-  $$('#help, #reveal, #champions').forEach((box) => box.addEventListener('click', (e) => {
+  // Đóng bảng âm thanh thì dừng nghe thử.
+  $('#audio').addEventListener('close', () => { if (audio.previewing()) audio.stop(); });
+  $('#volume').addEventListener('input', (e) => {
+    audio.setVolume(e.target.value / 100);
+    writeStore(VOLUME_STORE, String(audio.volume));
+    $('#volume-text').textContent = `${e.target.value}%`;
+  });
+  $$('#help, #reveal, #champions, #audio').forEach((box) => box.addEventListener('click', (e) => {
     if (e.target.closest('[value=close]')) box.close();
   }));
   $$('#reveal, #champions').forEach((box) => box.addEventListener('close', () => stage.focus({ preventScroll: true })));
@@ -689,6 +779,7 @@
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat && !e.target.closest('input, textarea, select')) { toggleSound(); return; }
     if (ui.view !== 'show' || e.ctrlKey || e.altKey || e.metaKey || $('dialog[open]') || e.target.closest('input, textarea, select')) return;
     const step = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
     if (step) { e.preventDefault(); goStep(state.step + step); }
@@ -703,6 +794,7 @@
   addEventListener('storage', (e) => {
     if (e.key !== STORE && e.key !== null) return;
     state = L.loadState(readStore(STORE), preset).state;
+    quiet();
     clearRoundUi();
     if (!ui.spinning) render();
   });
@@ -712,23 +804,24 @@
     resizeTimer = setTimeout(() => { fx.drawSky($('#sky'), skyTheme); drawWheels(); }, 120);
   });
 
-  let lastBeep = 0;
   setInterval(() => {
     const think = ui.thinkEnd && $('#think');
     if (think && think.textContent !== thinkText()) {
       think.textContent = thinkText();
-      if (ui.thinkEnd <= Date.now()) fx.sound.bell();
+      if (ui.thinkEnd <= Date.now() && !ui.thinkRang) { ui.thinkRang = true; audio.cue('go'); }
     }
-    if (state.round.timer.status !== 'running') return;
+    if (state.round.timer.status !== 'running') { ui.lastLeft = null; return; }
+    // lastLeft rỗng nghĩa là trang vừa tải lại: không kêu cho mốc đã qua.
+    const left = L.timerLeft(state, Date.now()), before = ui.lastLeft;
+    ui.lastLeft = left;
     if (L.tickTimer(state, Date.now())) {
       save();
-      fx.sound.bell();
+      if (before > 0) { audio.stop(); audio.cue('timeup'); }
       if (ui.view === 'show' && state.step === 4) render();
       return;
     }
     paintTimer();
-    const seconds = Math.ceil(L.timerLeft(state, Date.now()) / 1000);
-    if (seconds <= 10 && seconds !== lastBeep) { lastBeep = seconds; fx.sound.beep(); }
+    if (before > 10000 && left <= 10000) audio.cue('hurry'); // nhấn đúng một lần
   }, 100);
 
   route();

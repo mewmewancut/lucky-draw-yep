@@ -41,6 +41,34 @@ Luật được áp dụng: mỗi người đổi tối đa một lần; chỉ �
 
 **Đặt lại** (đều hỏi xác nhận): nút *Reset* ở thanh dưới (hoặc *Reset lượt chơi* trong Chuẩn bị) xóa kết quả, giữ danh sách và quà, người vắng mặt được đưa lại vào vòng quay; *Xóa toàn bộ dữ liệu* xóa hết.
 
+## Âm thanh (BTC đọc trước giờ diễn)
+
+Âm thanh **mặc định tắt**. Trước giờ diễn: bấm **Âm thanh** ở thanh dưới → **Bật âm thanh** → thử từng bản trên loa thật → chỉnh âm lượng (mặc định 40%). Tắt ngay: nút **Có tiếng / Tắt tiếng** hoặc phím **M**.
+
+| Lúc nào | Tiếng |
+|---|---|
+| Bấm **Bắt đầu** ở màn chào | Một hồi chuông ngắn |
+| **Quay 6 vòng** | Nhạc hồi hộp; dừng quay thì nhạc tắt, một tiếng chúc mừng |
+| **Đếm 3 - 2 - 1** ở màn Rút dây (tùy chọn) | Bíp theo nhịp. MC đếm miệng thì không cần bấm |
+| 60 giây | Nhạc nền nhỏ; nhấn một lần khi còn 10 giây; chuông hết giờ. **Tạm dừng** thì nhạc dừng theo |
+| **Đếm 10 giây** (GIỮ/ĐỔI) | Cue lúc bắt đầu và lúc hết |
+| Mở phong bì | Tiếng reveal ngắn; quà cao nhất kêu lớn hơn |
+| Mở phong bì cuối cùng | Nhạc chúc mừng, chạy tiếp sang màn cuối |
+
+Nhạc chỉ vào khi BTC vừa bấm. Tải lại trang, đổi màn hay bật lại tiếng **không tự phát lại**. Nếu nhạc 60 giây bị mất giữa chừng: bấm **Tạm dừng** rồi **Chạy tiếp**.
+
+### Nguồn nhạc
+
+Tải ngày 29/12/2026 từ Mixkit, theo [Mixkit Stock Music Free License](https://mixkit.co/license/#musicFree): dùng miễn phí cho dự án thương mại và phi thương mại, đăng trên web được; không dùng cho CD/DVD, TV/radio, video game; không remix thành bản nhạc riêng, không nhận là của mình.
+
+| File | Bản gốc | Tác giả | Nguồn |
+|---|---|---|---|
+| `assets/audio/spin.mp3` | Epical Drums 01 | Grigoriy Nuzhny | https://assets.mixkit.co/music/676/676.mp3 |
+| `assets/audio/negotiate.mp3` | Minimal Techno 01 | Alejandro Magaña (A. M.) | https://assets.mixkit.co/music/162/162.mp3 |
+| `assets/audio/celebrate.mp3` | Sports Highlights | Ahjay Stelino | https://assets.mixkit.co/music/51/51.mp3 |
+
+**Thay nhạc:** chép file MP3 mới đè lên file cùng tên. Nếu bản mới to hoặc nhỏ hơn hẳn, sửa `gain` trong `js/audio.js`. Hiệu ứng ngắn được tạo bằng code, cũng nằm trong file đó.
+
 ## Ngẫu nhiên
 
 Mỗi bàn chọn đều một người bằng `crypto.getRandomValues`, có loại phần dư để không lệch xác suất; trình duyệt quá cũ dùng `Math.random`. Kết quả được chọn và lưu trước khi vòng quay chạy, nên tải lại trang không đổi được.
@@ -67,7 +95,7 @@ Mỗi bàn chọn đều một người bằng `crypto.getRandomValues`, có lo�
 ## Kiểm thử
 
 ```
-node --test tests/logic.test.js
+node --test tests/logic.test.js tests/audio.test.js
 ```
 
 26 kiểm thử cho luật chơi, ngẫu nhiên, lưu/đọc (cần Node 18 trở lên; ứng dụng không cần Node).

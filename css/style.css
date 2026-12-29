@@ -302,6 +302,13 @@ textarea[readonly] { background: #eef1fa; }
 .steps [aria-current] i { background: currentColor; }
 .steps [aria-disabled] { opacity: .6; }
 .steps [aria-disabled] i { border-style: dotted; }
+.sound-toggle[aria-pressed="false"] { opacity: .7; }
+#audio { width: min(42rem, calc(100vw - 2rem)); }
+#audio h3 { margin: 1.1rem 0 .5rem; font-size: 1.1rem; color: var(--deep); }
+#audio .btn.small { color: var(--deep); background: transparent; border-color: var(--blue); }
+.volume { display: flex; align-items: center; gap: .8rem; margin-top: 1rem; font-weight: 600; }
+.volume input { flex: 1; accent-color: var(--blue); }
+.count { min-width: 10rem; }
 /* Khi quay: khóa nút nhưng không làm chữ trên màn chiếu mờ đi. */
 .spinning .bar { opacity: .4; }
 
