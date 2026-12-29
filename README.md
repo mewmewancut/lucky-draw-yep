@@ -30,7 +30,7 @@ Sau khi quay, danh sách và bố trí quà bị khóa.
 
 | Bước | Việc làm |
 |---|---|
-| Chào mừng, Luật chơi, Phần quà | Chuyển bằng `←` `→` hoặc bút trình chiếu |
+| Chào mừng, Luật chơi | Chuyển bằng `←` `→` hoặc bút trình chiếu |
 | Quay chọn | **Quay 6 vòng**. Vắng mặt thì bấm **Vắng mặt, quay lại** ở bàn đó (chỉ trước khi chốt số) |
 | Rút dây | Ghi số thẻ 1–6 của từng người, **Chốt 6 số thẻ**. Ghi nhầm: **Sửa số thẻ** (xóa các lần đổi đã ghi) |
 | Đổi số | **Bắt đầu** 60 giây (bấm **Bỏ qua** nếu muốn kết thúc sớm). Hết giờ, xác nhận với MC rồi kéo số của người này thả vào người kia (hoặc bấm lần lượt hai người). Nhầm thì **Hoàn tác**. Xong bấm **Chốt số** |

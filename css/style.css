@@ -143,10 +143,6 @@ h2 { font-weight: 600; font-size: 1.35rem; line-height: 1.25; color: var(--title
 .howto ol { display: grid; gap: .8rem; }
 .howto li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .8rem; align-items: start; font-size: 1.25rem; line-height: 1.4; }
 .howto li span { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; font-size: 1rem; }
-.gifts { flex: 1; display: grid; grid-template: repeat(2, minmax(11.5rem, 1fr)) / repeat(3, 1fr); gap: 1.1rem; max-width: 68rem; width: 100%; margin: 0 auto; }
-.gifts li { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; padding: 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 .3rem 1rem rgba(47, 91, 234, .09); text-align: center; }
-.gifts .gift-art { flex: 1; min-height: 0; max-height: 11.5rem; }
-.gifts .special { position: absolute; top: .9rem; right: .9rem; }
 
 .kit { list-style: disc; padding-left: 1.3rem; }
 
@@ -405,10 +401,8 @@ kbd { padding: .05rem .5rem; border: 1px solid #9db2ee; border-radius: .3rem; ba
   .yep::before, .yep::after { width: 1.5rem; }
   .orb { width: 13rem; grid-row: 1; }
   .howto, .wheels, .cards, .lists, .gift-map, .votes { grid-template-columns: minmax(0, 1fr); }
-  .gifts, .tokens { grid-template: none / 1fr 1fr; }
-  .gifts li { min-height: 13rem; }
-  .gifts .special { position: static; }
-  .wheel-wrap { width: 11rem; }
+  .tokens { grid-template: none / 1fr 1fr; }
+      .wheel-wrap { width: 11rem; }
   .token { min-height: 5rem; padding: .6rem; gap: .6rem; }
   .clock { width: 13rem; }
   .clock strong { font-size: 4rem; }

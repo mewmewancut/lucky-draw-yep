@@ -347,14 +347,14 @@
 
   /* ---------- Điều hướng ---------- */
 
-  const STEPS = ['Chào mừng', 'Luật chơi', 'Phần quà', 'Quay chọn', 'Rút dây', 'Đổi số', 'Mở quà', 'Chúc mừng'];
+  const STEPS = ['Chào mừng', 'Luật chơi', 'Quay chọn', 'Rút dây', 'Đổi số', 'Mở quà', 'Chúc mừng'];
 
   // Lý do chưa vào được bước, hoặc null nếu vào được.
   function blockedReason(s, step) {
-    if (step >= 7 && !isFinished(s)) return 'Hãy mở đủ 6 phong bì trước.';
-    if (step === 6 && !s.round.exchangeDone) return 'Hãy chốt vòng giữ hoặc đổi số trước.';
-    if (step === 5 && !s.round.startCards) return 'Hãy chốt 6 số thẻ trước.';
-    if (step === 4 && !hasAllWinners(s)) return 'Hãy quay chọn đủ 6 người trước.';
+    if (step >= 6 && !isFinished(s)) return 'Hãy mở đủ 6 phong bì trước.';
+    if (step === 5 && !s.round.exchangeDone) return 'Hãy chốt vòng giữ hoặc đổi số trước.';
+    if (step === 4 && !s.round.startCards) return 'Hãy chốt 6 số thẻ trước.';
+    if (step === 3 && !hasAllWinners(s)) return 'Hãy quay chọn đủ 6 người trước.';
     return null;
   }
 
@@ -370,6 +370,7 @@
     const { opened, ...round } = s.round;
     return JSON.stringify({
       ...s,
+      layout: 2, // bản 2 đã bỏ màn Phần quà nên số thứ tự bước khác bản đầu
       giftMap: encodeMap(s.giftMap),
       premium: encodeMap(s.premium),
       round: { ...round, opened: opened.map(({ number, table }) => ({ number, table })) },
@@ -434,7 +435,8 @@
         s.round = raw.round;
         s.round.opened = s.round.opened.map(({ number, table }) => ({ number, table, giftId: s.giftMap[number - 1] }));
       } else damaged = true;
-      if (Number.isInteger(raw.step) && raw.step >= 0 && raw.step < STEPS.length && !blockedReason(s, raw.step)) s.step = raw.step;
+      const step = raw.layout !== 2 && raw.step > 2 ? raw.step - 1 : raw.step;
+      if (Number.isInteger(step) && step >= 0 && step < STEPS.length && !blockedReason(s, step)) s.step = step;
     } catch (e) { damaged = true; }
     return { state: s, damaged };
   }

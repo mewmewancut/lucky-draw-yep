@@ -109,7 +109,7 @@
   const RULES = [
     ['Chọn người và rút số', [
       'Mỗi bàn quay chọn <b>1 người</b> lên chơi.',
-      'MC giới thiệu 6 món quà. Số nào được quà nào thì <b>chưa bật mí</b>.',
+      'Có 6 món quà đang chờ. Quà gì, ứng với số nào thì <b>chưa bật mí</b>.',
       '6 người đứng vòng cung, mỗi người cầm một đầu dây. Đếm <b>3, 2, 1</b> rồi cùng rút và giơ thẻ.',
       'Có <b>60 giây</b> để giữ số hoặc rủ người khác đổi. Hai bên đồng ý mới đổi, mỗi người chỉ đổi <b>1 lần</b>.',
       'Hết giờ, mọi người giơ thẻ cho BTC ghi lại.',
@@ -128,13 +128,6 @@
       <div class="howto">${RULES.map(([title, lines]) => `
         <section><h2>${title}</h2><ol>${lines.map((text) => `<li><span>${++n}</span><p>${text}</p></li>`).join('')}</ol></section>`).join('')}
       </div>`;
-  }
-
-  function viewGifts() {
-    return `${head('6 phần quà')}
-      <ul class="gifts">${L.GIFTS.map((g) => `
-        <li>${giftArt(g.id)}<h2>${esc(g.name)}</h2></li>`).join('')}
-      </ul>`;
   }
 
   function viewSpin() {
@@ -355,7 +348,7 @@
 
   /* ---------- Vẽ ---------- */
 
-  const VIEWS = [viewIntro, viewRules, viewGifts, viewSpin, viewCards, viewExchange, viewOpen, viewEnd];
+  const VIEWS = [viewIntro, viewRules, viewSpin, viewCards, viewExchange, viewOpen, viewEnd];
 
   function renderBar() {
     const tools = `<button class="tool" data-do="sound" aria-pressed="${fx.sound.on}" aria-label="Âm thanh" title="Âm thanh">${icon(fx.sound.on ? 'sound' : 'mute')}</button>
@@ -368,11 +361,11 @@
     bar.innerHTML = `<div class="tools"><button class="tool" data-do="setup" aria-label="Chuẩn bị" title="Chuẩn bị (ban tổ chức)">${icon('gear')}</button>${tools}<button class="tool text" data-do="reset-round" title="Reset lượt chơi, giữ danh sách và quà" ${L.hasStarted(state) ? '' : 'disabled'}>${icon('reset')}Reset</button></div>
       <ol class="steps">${L.STEPS.map((name, i) => `<li><button data-do="step" data-arg="${i}" ${i === state.step ? 'aria-current="step"' : ''} ${L.blockedReason(state, i) ? 'aria-disabled="true"' : ''}><i></i><span>${name}</span></button></li>`).join('')}</ol>
       <div class="tools"><button class="tool" data-do="prev" aria-label="Bước trước" title="Bước trước (←)" ${state.step ? '' : 'disabled'}>${icon('prev')}</button>
-      <button class="tool" data-do="next" aria-label="Bước sau" title="Bước sau (→)" ${state.step < 7 ? '' : 'disabled'}>${icon('next')}</button></div>`;
+      <button class="tool" data-do="next" aria-label="Bước sau" title="Bước sau (→)" ${state.step < L.STEPS.length - 1 ? '' : 'disabled'}>${icon('next')}</button></div>`;
   }
 
   function drawWheels() {
-    if (ui.view !== 'show' || state.step !== 3 || ui.spinning) return;
+    if (ui.view !== 'show' || state.step !== 2 || ui.spinning) return;
     const done = L.hasAllWinners(state);
     $$('.wheel', stage).forEach((canvas, t) => {
       const pool = L.poolOf(state, t);
@@ -418,7 +411,7 @@
     if (changed) {
       stage.scrollTop = 0;
       scrollTo(0, 0);
-      if (screen === 's7') { fx.confetti($('#confetti'), 220); fx.sound.win(); } else fx.stopConfetti($('#confetti'));
+      if (screen === 's6') { fx.confetti($('#confetti'), 220); fx.sound.win(); } else fx.stopConfetti($('#confetti'));
     }
     const again = key && $(key, inBar ? bar : stage);
     if (again && !again.disabled) again.focus({ preventScroll: true });
@@ -486,7 +479,7 @@
   }
 
   function showChampions(tables) {
-    if (ui.view !== 'show' || state.step !== 3 || $('dialog[open]') || !tables.every((t) => state.round.winners[t])) return;
+    if (ui.view !== 'show' || state.step !== 2 || $('dialog[open]') || !tables.every((t) => state.round.winners[t])) return;
     const box = $('#champions');
     $('.champions-body', box).innerHTML = `<p class="champions-kicker">Trust Your Luck</p>
       <h2 id="champions-title">${tables.length > 1 ? 'Chúc mừng sáu người chơi!' : 'Người chơi mới!'}</h2>
@@ -558,7 +551,7 @@
       const [t, n] = arg.split('-').map(Number);
       act(() => L.setCard(state, t, state.round.cards[t] === n ? null : n));
     },
-    'lock-cards': () => { if (act(() => L.lockCards(state))) goStep(5); },
+    'lock-cards': () => { if (act(() => L.lockCards(state))) goStep(4); },
     'unlock-cards': async () => {
       if (!await ask('Sửa số thẻ?', 'Đồng hồ và mọi lần đổi số đã ghi sẽ bị xóa. Số thẻ quay về lúc rút ban đầu.', 'Sửa số thẻ', true)) return;
       ui.final = [null, null];
@@ -585,7 +578,7 @@
     'finish-exchange': async () => {
       if (!await ask('Chốt số của cả sáu người?', 'Sau khi chốt, vòng đổi số kết thúc và bắt đầu mở quà.', 'Chốt số')) return;
       clearPick();
-      if (act(() => L.finishExchange(state))) goStep(6);
+      if (act(() => L.finishExchange(state))) goStep(5);
     },
 
     open: (arg) => {
@@ -733,7 +726,7 @@
     if (L.tickTimer(state, Date.now())) {
       save();
       fx.sound.bell();
-      if (ui.view === 'show' && state.step === 5) render();
+      if (ui.view === 'show' && state.step === 4) render();
       return;
     }
     paintTimer();

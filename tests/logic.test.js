@@ -202,9 +202,9 @@ test('hai người cuối: chỉ đổi khi cả hai chọn ĐỔI, kể cả đ
 
 test('điều hướng: không nhảy qua bước chưa xong', () => {
   const s = ready();
-  assert.equal(L.blockedReason(s, 3), null);
-  [4, 5, 6, 7].forEach((i) => assert.ok(L.blockedReason(s, i)));
-  assert.equal(L.blockedReason(atOpen(), 6), null);
+  assert.equal(L.blockedReason(s, 2), null);
+  [3, 4, 5, 6].forEach((i) => assert.ok(L.blockedReason(s, i)));
+  assert.equal(L.blockedReason(atOpen(), 5), null);
 });
 
 test('lưu: đọc lại đúng ở mọi giai đoạn, không lộ quà dạng chữ', () => {
@@ -323,4 +323,14 @@ test('trọn lượt với dữ liệu mặc định: 4 món trước, rồi cao
     assert.ok(L.isFinished(s));
     assert.equal(new Set(L.resultRows(s).map((r) => r.gift)).size, 6);
   }
+});
+
+test('nâng cấp: số bước lưu từ bản còn màn Phần quà được dời đúng', () => {
+  const s = atOpen();
+  s.step = 5; // Mở quà
+  const raw = JSON.parse(L.serialize(s));
+  assert.equal(L.deserialize(JSON.stringify(raw)).state.step, 5);
+  delete raw.layout;
+  raw.step = 6; // Mở quà theo cách đánh số cũ
+  assert.equal(L.deserialize(JSON.stringify(raw)).state.step, 5);
 });
