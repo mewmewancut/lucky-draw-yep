@@ -5,6 +5,8 @@
 @font-face { font-family: "Be Vietnam Pro"; src: url("../assets/fonts/BeVietnamPro-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "Be Vietnam Pro"; src: url("../assets/fonts/BeVietnamPro-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
 :root {
+  color-scheme: only light;
+  forced-color-adjust: none;
   --navy: #061848;
   --deep: #174597;
   --blue: #3260ec;
@@ -135,12 +137,6 @@ h2 { font-weight: 600; font-size: 1.35rem; line-height: 1.25; color: var(--title
 .orb { justify-self: center; width: 21rem; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(220, 232, 255, .5); background: rgba(255, 255, 255, .08); }
 .orb-core { width: 60%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--aqua); background: radial-gradient(#4f86c9, #3a639c); }
 .orb .icon { width: 50%; height: 50%; stroke-width: 1.6; filter: drop-shadow(0 0 .5rem #62c8ff); }
-
-/* Màn mở đầu: màn LED hiện màu trắng thành đen, nên thay trắng bằng tông xanh ngọc của KV. */
-[data-theme="dark"] .hero { color: #9ae6fb; }
-[data-theme="dark"] .hero .spark { background-image: linear-gradient(180deg, #b4ecfc 30%, #9ae6fb 52%, #82aad8 92%); }
-[data-theme="dark"] .hero .lead { color: #a9c8ec; }
-[data-theme="dark"] .hero .btn { background: #b4e4fb; }
 
 /* ---------- Luật chơi & quà ---------- */
 .howto { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
