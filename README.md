@@ -8,7 +8,7 @@ Mở `index.html` bằng Chrome, Edge, Firefox hoặc Safari bản mới. Không
 
 ## Chuẩn bị (ban tổ chức, làm trước giờ diễn)
 
-Trình duyệt mới có sẵn danh sách sáu bàn (8/8/10/10/10/10) và hai món vòng cuối: cao nhất **sạc dự phòng UGREEN**, thấp nhất **ấm siêu tốc Elmich**. Bố trí số - quà **không** có sẵn.
+Trình duyệt mới có sẵn danh sách sáu bàn (8/6/10/10/10/10) và hai món vòng cuối: cao nhất **sạc dự phòng UGREEN**, thấp nhất **ấm siêu tốc Elmich**. Bố trí số - quà **không** có sẵn.
 
 1. **Tắt màn chiếu** (hoặc rút HDMI).
 2. Mở **Chuẩn bị** (nút ở góc dưới trái, hoặc thêm `#chuan-bi` vào địa chỉ). Sửa danh sách nếu cần.
@@ -34,7 +34,7 @@ Sau khi quay, danh sách và bố trí quà bị khóa.
 | Quay chọn | **Quay 6 vòng**. Vắng mặt thì bấm **Vắng mặt, quay lại** ở bàn đó (chỉ trước khi chốt số) |
 | Rút dây | Ghi số thẻ 1–6 của từng người, **Chốt 6 số thẻ**. Ghi nhầm: **Sửa số thẻ** (xóa các lần đổi đã ghi) |
 | Đổi số | **Bắt đầu** 60 giây (bấm **Bỏ qua** nếu muốn kết thúc sớm). Hết giờ, xác nhận với MC rồi kéo số của người này thả vào người kia (hoặc bấm lần lượt hai người). Nhầm thì **Hoàn tác**. Xong bấm **Chốt số** |
-| Mở quà | Mở 4 phong bì quà trung gian (thứ tự tùy ý). Hai người cuối: **Đếm 10 giây**, cùng giơ GIỮ/ĐỔI, ghi lại, **BTC xác nhận**. Mở phong bì quà cao nhất, rồi phong bì còn lại |
+| Mở quà | Mở 4 phong bì quà trung gian (thứ tự tùy ý). Hai người cuối: **Đếm 10 giây**, cùng giơ GIỮ/ĐỔI, ghi lại, **BTC xác nhận**. Mở phong bì quà thấp nhất, rồi phong bì còn lại |
 | Chúc mừng | Xem lại sáu người và phần quà |
 
 Luật được áp dụng: mỗi người đổi tối đa một lần; chỉ đổi khi cả hai đồng ý (MC xác nhận bằng lời). Lựa chọn của hai người cuối là lượt thêm, **chỉ đổi khi cả hai chọn ĐỔI**.

@@ -322,9 +322,9 @@
     return swapped;
   }
 
-  // Phong bì chỉ ghi chữ A-F bên ngoài: A-D là bốn món mở trước, E là món cao nhất, F là món thấp nhất.
+  // Phong bì chỉ ghi chữ A-F bên ngoài: A-D là bốn món mở trước, E là món thấp nhất, F là món cao nhất.
   function envelopes(s) {
-    const rank = (g) => (g.id === s.premium.high ? 1 : g.id === s.premium.low ? 2 : 0);
+    const rank = (g) => (g.id === s.premium.low ? 1 : g.id === s.premium.high ? 2 : 0);
     return GIFTS.slice().sort((a, b) => rank(a) - rank(b)).map((gift, i) => ({ letter: 'ABCDEF'[i], gift }));
   }
 
@@ -338,7 +338,7 @@
     if (!s.round.final) {
       return awaitingFinal(s) ? 'Hãy ghi lựa chọn GIỮ hay ĐỔI của hai người cuối trước.' : 'Phong bì này còn niêm phong. Hãy mở bốn món còn lại trước.';
     }
-    if (giftId === s.premium.low && !s.round.opened.some((o) => o.giftId === s.premium.high)) return 'Hãy mở phong bì quà giá trị cao nhất trước.';
+    if (giftId === s.premium.high && !s.round.opened.some((o) => o.giftId === s.premium.low)) return 'Hãy mở phong bì quà giá trị thấp nhất trước.';
     return null;
   }
 

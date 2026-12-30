@@ -50,10 +50,10 @@
   // Trạng thái tạm của giao diện, không lưu.
   const ui = {
     view: 'show', giftsOpen: false, spinning: false, angles: Array(L.TABLES).fill(null),
-    picked: null, dragged: null, final: [null, null], shown: '', thinkEnd: 0, thinkRang: false, count: null, lastLeft: null,
+    picked: null, dragged: null, final: [null, null], decide: false, shown: '', thinkEnd: 0, thinkRang: false, count: null, lastLeft: null,
   };
   const clearPick = () => { ui.picked = null; ui.dragged = null; };
-  const clearRoundUi = () => { clearPick(); ui.final = [null, null]; ui.thinkEnd = 0; ui.angles.fill(null); };
+  const clearRoundUi = () => { clearPick(); ui.final = [null, null]; ui.decide = false; ui.thinkEnd = 0; ui.angles.fill(null); };
 
   let countTimers = [];
   function stopCount() {
@@ -145,7 +145,7 @@
       'Mở 4 phong bì quà trước. Ai cầm số nằm trong phong bì thì nhận quà đó.',
       'Còn lại quà <b>giá trị cao nhất</b> và <b>thấp nhất</b>. Hai người cuối có <b>10 giây</b> suy nghĩ rồi cùng giơ biển <b>GIỮ</b> hoặc <b>ĐỔI</b>.',
       'Cả hai cùng giơ ĐỔI thì mới đổi số. Chỉ cần một người giơ GIỮ là giữ nguyên.',
-      'BTC chốt xong, MC mở phong bì quà giá trị cao nhất trước, rồi mở phong bì còn lại.',
+      'BTC chốt xong, MC mở phong bì quà giá trị thấp nhất trước, rồi mở phong bì còn lại.',
     ]],
   ];
 
@@ -251,10 +251,11 @@
     const r = state.round;
     if (L.isFinished(state)) return '<div class="offer wide"><p><b>Cả sáu phong bì đã mở.</b> Ai cũng có quà!</p><button class="btn gold" data-do="next">Đến màn chúc mừng</button></div>';
     if (r.final) {
-      const highOpen = r.opened.some((o) => o.giftId === state.premium.high);
-      return `<div class="offer wide"><p><b>${r.final.swapped ? 'Cả hai chọn ĐỔI, hai số đã được đổi cho nhau.' : 'Hai người cuối giữ nguyên số.'}</b> ${highOpen ? 'Mở phong bì còn lại để đối chiếu.' : 'MC mở phong bì quà cao nhất và công bố số.'}</p></div>`;
+      const lowOpen = r.opened.some((o) => o.giftId === state.premium.low);
+      return `<div class="offer wide"><p><b>${r.final.swapped ? 'Cả hai chọn ĐỔI, hai số đã được đổi cho nhau.' : 'Hai người cuối giữ nguyên số.'}</b> ${lowOpen ? 'Mở phong bì còn lại để đối chiếu.' : 'MC mở phong bì quà thấp nhất và công bố số.'}</p></div>`;
     }
     if (!L.awaitingFinal(state)) return '<div class="offer wide"><p>Mở lần lượt bốn phong bì quà. Hai phong bì <b>cuối cùng</b> vẫn niêm phong.</p></div>';
+    if (!ui.decide) return '<div class="offer wide"><p><b>Đã mở bốn phong bì.</b> Còn hai phần quà cuối cùng.</p><button class="btn gold" data-do="decide">Vòng quyết định</button></div>';
     const ready = ui.final.every(Boolean);
     return `<div class="offer wide final"><h2>Vòng cuối: giơ biển GIỮ hay ĐỔI!</h2>
       <div class="votes">${L.lastTwo(state).map((t, i) => `
@@ -270,7 +271,7 @@
   }
 
   function viewOpen() {
-    const finalRound = L.awaitingFinal(state) || !!state.round.final;
+    const finalRound = (ui.decide && L.awaitingFinal(state)) || !!state.round.final;
     const finalists = finalRound ? L.lastTwo(state) : [];
     const byNumber = L.range(L.TABLES).map((i) => i + 1);
     return `${head('Mở quà', 'Mỗi phong bì giấu một món quà và một con số. Trùng số thì nhận quà đó.')}
@@ -661,6 +662,7 @@
       if (L.isFinished(state)) audio.play('celebrate', 1500);
       showGift(entry);
     },
+    decide: () => { ui.decide = true; render(); },
     'final-pick': (arg) => { const [i, v] = arg.split('-'); ui.final[i] = v; render(); },
     think: () => { ui.thinkEnd = Date.now() + 10000; ui.thinkRang = false; audio.cue('think'); render(); },
     final: async () => {

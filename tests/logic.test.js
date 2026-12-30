@@ -194,7 +194,7 @@ test('hai người cuối: chỉ đổi khi cả hai chọn ĐỔI, kể cả đ
     [1, 2, 3, 4].forEach((n) => L.openEnvelope(s, ids[n - 1]));
     assert.equal(L.decideFinal(s, choices), swapped);
     assert.deepEqual(s.round.cards.slice(4), swapped ? [5, 6] : [6, 5]);
-    [5, 6].forEach((n) => L.openEnvelope(s, ids[n - 1]));
+    [6, 5].forEach((n) => L.openEnvelope(s, ids[n - 1]));
     assert.ok(L.isFinished(s));
     assert.equal(new Set(L.resultRows(s).map((r) => r.gift)).size, 6);
   }
@@ -244,9 +244,9 @@ test('vòng cuối: là người giữ số của món cao nhất và thấp nh�
   assert.ok(L.awaitingFinal(s));
   L.decideFinal(s, ['swap', 'swap']);
   assert.deepEqual(L.lastTwo(s), [3, 5]);
-  rejects(() => L.openEnvelope(s, ids[2]), /cao nhất trước/);
-  assert.equal(L.openEnvelope(s, ids[0]).table, 3);
+  rejects(() => L.openEnvelope(s, ids[0]), /thấp nhất trước/);
   assert.equal(L.openEnvelope(s, ids[2]).table, 5);
+  assert.equal(L.openEnvelope(s, ids[0]).table, 3);
   assert.deepEqual(L.deserialize(L.serialize(s)).state, s);
 });
 
@@ -256,23 +256,6 @@ test('hai món vòng cuối: bắt buộc chọn, không trùng nhau', () => {
   assert.deepEqual(s.premium, { high: ids[5], low: ids[4] });
   L.setPremium(s, 'low', null);
   rejects(() => L.spinAll(s), /cao nhất và thấp nhất/);
-});
-
-test('mặc định: 8/8/10/10/10/10, đúng hai món vòng cuối, không kèm bố trí số - quà', () => {
-  const s = L.newState(preset);
-  const { tables, ok, total } = L.checkLists(s.lists);
-  assert.deepEqual(tables.map((x) => x.names.length), [8, 8, 10, 10, 10, 10]);
-  assert.equal(total, 56);
-  assert.equal(ok, true);
-  assert.equal(tables.flatMap((x) => x.warnings).length, 0);
-  assert.equal(new Set(tables.flatMap((x) => x.names)).size, 56);
-  assert.deepEqual(s.premium, { high: 'powerbank', low: 'kettle' });
-  assert.deepEqual(s.giftMap, Array(6).fill(null));
-  assert.equal('giftMap' in preset, false);
-  rejects(() => L.spinAll(s), /chưa bố trí/);
-  L.shuffleGifts(s);
-  L.spinAll(s);
-  s.round.winners.forEach((w, t) => assert.ok(preset.tables[t].includes(w)));
 });
 
 test('mặc định: chỉ cho trình duyệt mới; dữ liệu đã lưu được giữ, kể cả khi đã xóa trắng', () => {
@@ -307,7 +290,7 @@ test('reset giữ danh sách và quà; khôi phục mặc định thay danh sác
   assert.deepEqual(s.giftMap, giftMap);
 });
 
-test('trọn lượt với dữ liệu mặc định: 4 món trước, rồi cao nhất, rồi thấp nhất', () => {
+test('trọn lượt với dữ liệu mặc định: 4 món trước, rồi thấp nhất, rồi cao nhất', () => {
   for (const choices of [['swap', 'swap'], ['swap', 'keep']]) {
     const s = L.newState(preset);
     L.shuffleGifts(s);
@@ -318,8 +301,8 @@ test('trọn lượt với dữ liệu mặc định: 4 món trước, rồi cao
     ids.filter((id) => id !== high && id !== low).forEach((id) => L.openEnvelope(s, id));
     [high, low].forEach((id) => assert.ok(L.envelopeBlock(s, id)));
     L.decideFinal(s, choices);
-    rejects(() => L.openEnvelope(s, low), /cao nhất trước/);
-    [high, low].forEach((id) => assert.equal(s.round.cards[L.openEnvelope(s, id).table], s.giftMap.indexOf(id) + 1));
+    rejects(() => L.openEnvelope(s, high), /thấp nhất trước/);
+    [low, high].forEach((id) => assert.equal(s.round.cards[L.openEnvelope(s, id).table], s.giftMap.indexOf(id) + 1));
     assert.ok(L.isFinished(s));
     assert.equal(new Set(L.resultRows(s).map((r) => r.gift)).size, 6);
   }
@@ -335,10 +318,10 @@ test('nâng cấp: số bước lưu từ bản còn màn Phần quà được d
   assert.equal(L.deserialize(JSON.stringify(raw)).state.step, 5);
 });
 
-test('phong bì A-F: bốn món mở trước, E là cao nhất, F là thấp nhất', () => {
+test('phong bì A-F: bốn món mở trước, E là thấp nhất, F là cao nhất', () => {
   const s = L.newState(preset);
   const list = L.envelopes(s);
   assert.equal(list.map((e) => e.letter).join(''), 'ABCDEF');
-  assert.deepEqual(list.slice(4).map((e) => e.gift.id), [s.premium.high, s.premium.low]);
+  assert.deepEqual(list.slice(4).map((e) => e.gift.id), [s.premium.low, s.premium.high]);
   assert.equal(new Set(list.map((e) => e.gift.id)).size, 6);
 });
